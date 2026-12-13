@@ -45,7 +45,7 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
             }
             .insert(db)
             .await?;
-            
+
             // === 2) dirty-dancing-leicht.json
             let source = include_str!("../examples/dirty-dancing-leicht.json");
             template::ActiveModel {
@@ -56,7 +56,7 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
             }
             .insert(db)
             .await?;
-            
+
             // === 3) dirty-dancing-schwer.json
             let source = include_str!("../examples/dirty-dancing-schwer.json");
             template::ActiveModel {
@@ -111,7 +111,7 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
             }
             .insert(db)
             .await?;
-            
+
             // === 8) pulp-fiction.json
             let source = include_str!("../examples/pulp-fiction.json");
             template::ActiveModel {
@@ -122,7 +122,6 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
             }
             .insert(db)
             .await?;
-            
         }
     }
     Ok(())

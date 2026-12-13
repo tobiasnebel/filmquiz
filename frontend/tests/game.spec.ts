@@ -42,6 +42,7 @@ test('editor, polling, repeated wrong answers, resume, QR, themes and invalid li
   await page.getByRole('button', { name: 'Dunkler Modus' }).click()
 
   await page.getByRole('button', { name: 'Neues Quiz', exact: true }).click()
+  await page.getByRole('tab', { name: 'JSON', exact: true }).click()
   await page.getByLabel('Quizvorlage · JSON').fill('{broken')
   await page.getByRole('button', { name: 'Prüfen', exact: true }).click()
   await expect(page.getByText('quiz fehlerhaft', { exact: true })).toBeVisible()
