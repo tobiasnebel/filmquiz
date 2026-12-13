@@ -112,6 +112,19 @@ docker tag filmquiz:local ghcr.io/[your_gh_user]/filmquiz:latest
 docker push ghcr.io/[your_gh_user]/filmquiz:latest
 ```
 
+Der Workflow `Docker image` baut beim Veröffentlichen eines GitHub-Releases das gemeinsame Image für `linux/amd64` und veröffentlicht es unter `ghcr.io/tobiasnebel/filmquiz`. Er setzt `latest` und den vollständigen Git-Tag des Releases (beispielsweise `v1.2.3`); auch Vorabversionen aktualisieren `latest`. Der Build läuft auf dem GitHub-Runner und verwendet einen BuildKit-Cache. Die Anmeldung erfolgt über den automatisch bereitgestellten `GITHUB_TOKEN`, zusätzliche Secrets sind nicht erforderlich.
+
+Unter **Actions → Docker image → Run workflow** kann der Build auch manuell gestartet werden. Das optionale Feld `tag` wählt einen vorhandenen Git-Tag zum Bauen und Veröffentlichen aus. Ohne Eingabe wird der ausgewählte Branch oder Tag gebaut; Branch-Builds veröffentlichen nur `latest`. Der Workflow muss für manuelle Starts auf dem Default-Branch vorhanden sein.
+
+Für die Bereitstellung auf dem Server beim Dienst `quiz` in `compose.yaml` die Zeile `build: .` entfernen und `image: ghcr.io/tobiasnebel/filmquiz:latest` setzen. Danach:
+
+```sh
+docker compose pull quiz
+docker compose up -d --no-build quiz
+```
+
+Bei einem privaten GHCR-Paket zuvor auf dem Server mit `docker login ghcr.io -u tobiasnebel` anmelden und als Passwort einen Personal Access Token (classic) mit `read:packages` verwenden. Ein öffentliches Paket kann ohne Anmeldung geladen werden.
+
 Status, Logs und Beenden:
 
 ```sh
