@@ -103,6 +103,15 @@ Das gemeinsame Image kann auch separat gebaut werden:
 docker build -t filmquiz:local .
 ```
 
+Für GHCR:
+```sh
+docker build -t filmquiz:local --label org.opencontainers.image.source="https://github.com/[your_gh_user]/filmquiz" .
+
+docker login ghcr.io -u [your_gh_user]
+docker tag filmquiz:local ghcr.io/[your_gh_user]/filmquiz:latest
+docker push ghcr.io/[your_gh_user]/filmquiz:latest
+```
+
 Status, Logs und Beenden:
 
 ```sh
