@@ -6,6 +6,7 @@ export interface Team extends TeamInput { id: string; token: string; score: numb
 export interface Cell { category: number; level: number }
 export interface Game {
   id: string; quiz: Quiz; teams: Team[]; done: boolean[][]; active: Cell | null;
+  outcomes: ('correct' | 'unanswered' | null)[][];
   round_id: string; phase: 'closed' | 'open' | 'buzzed' | 'judged' | 'revealed';
   winner: string | null; finished: boolean; revision: number
 }

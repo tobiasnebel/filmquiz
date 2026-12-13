@@ -1,8 +1,8 @@
 # Anforderungen an die Filmquiz-Webanwendung
 
-Stand: 13.12.2026 · Status: Fachliche und technische Vorgaben abgestimmt; Buzzerabfrage per HTTP-Polling im Sekundentakt.
+Stand: 13.12.2026 · Status: Erster Entwurf umgesetzt; weitere Anpassungen in Abstimmung (Abschnitt 9).
 
-Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden. Die fachlichen Restfragen sind geklärt. Das Dokument bildet die Grundlage für die Umsetzung.
+Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden. Die Anforderungen des ersten Entwurfs sind geklärt und umgesetzt. Abschnitt 9 dokumentiert die anschließend gewünschten Änderungen und deren verbleibende Rückfragen; noch offene Vorschläge sind keine beschlossenen Anforderungen.
 
 ## 1. Ziel und Begriffe
 
@@ -260,3 +260,57 @@ Die Spielansicht fragt per HTTP-Polling im Sekundentakt nach dem zuerst berücks
 ## 8. Freigabestatus
 
 Die fachliche und technische Anforderungsklärung ist abgeschlossen. Sämtliche Antworten aus beiden Fragerunden sowie die ergänzenden technischen Vorgaben einschließlich HTTP-Polling und Dark-/Light-Modus wurden übernommen. Die Umsetzung wurde ausdrücklich freigegeben. Ein erster durchgängiger Entwurf ist im gemeinsamen Repository umgesetzt; Build- und Startanweisungen stehen in der README.
+
+## 9. Anpassungen nach dem ersten Praxistest
+
+Die folgenden Änderungen wurden für die nächste Version gewünscht. Die bisherigen Festlegungen zu vier Schwierigkeitsstufen und zur reinen Frage-/Antwortanzeige werden dabei entsprechend erweitert. Noch abzustimmende Details sind unter A1–A4 erfasst. Eine Umsetzung dieser Änderungsrunde ist bislang nicht erfolgt.
+
+### 9.1 Gewünschte Änderungen
+
+| Bereich | Anforderung | Einordnung des Aufwands |
+| --- | --- | --- |
+| Endgültig unbeantwortet schließen | „Frage unbeantwortet“ erhält ein Warnsymbol und eine dezente Signalfarbe. Vor der endgültigen Aktion erscheint eine Bestätigung ähnlich dem Dialog zum Spielabbruch. Abbrechen der Bestätigung verändert die Frage nicht. | Klein; vorhandener Bestätigungsdialog kann wiederverwendet werden. |
+| Antwort direkt von der Tafel ansehen | Ein eigener kleiner Iconbereich der Kachel öffnet ausschließlich Antworttext und vorhandenen Nachweislink. Die Frage wird dabei nicht erneut als Spielaktion geöffnet; Punkte, Buzzer und Abschlussstatus werden nicht verändert. Auf welchen Kacheln das Icon verfügbar ist, wird in A2 geklärt. | Überschaubar; die bisher ausgeblendeten Antworten müssen gezielt über die authentifizierte API abrufbar werden. |
+| Antwort auf einem separaten Gerät | Bei der Anzeige „Team … war zuerst“ gibt es ein Moderator-Icon. Es öffnet einen QR-Code sowie darunter einen anklickbaren Link. Dieser öffnet die öffentliche Antwortseite in einem neuen Tab beziehungsweise Fenster. Die Seite benötigt keinen Login und verdeckt die Antwort zunächst; erst ein Klick zeigt sie. Der genaue Geltungsbereich des Links ist in A3 offen. | Mittel; zusätzlicher öffentlicher Zugriff mit eigenem zufälligem Link und definiertem Lebenszyklus. |
+| Menü einklappen | Das Menü kann ausgeblendet beziehungsweise eingeklappt werden, insbesondere während eines Spiels. Die Möglichkeit zum erneuten Einblenden bleibt erreichbar. | Klein; Zustand der Darstellung und Anpassung der verfügbaren Spielfläche. |
+| Mehr Schwierigkeitsstufen | Eine Quizvorlage unterstützt bis zu sechs Stufen. Mindestanzahl, Punktewerte und einheitliche Anzahl je Kategorie sind in A1 abzustimmen. Bestehende Vorlagen mit vier Stufen bleiben nutzbar. | Mittel; Validierung, Spielzustand und bisher fest auf vier Stufen ausgelegte Darstellung werden angepasst. |
+| Teamname am Buzzer | Die Buzzerseite zeigt zusätzlich den Namen des zugehörigen Teams. Ungültige Teamlinks zeigen weiterhin ausschließlich die Meldung, dass das Team nicht existiert. | Klein; Name wird beim Prüfen des Teamlinks mitgeliefert. |
+| Ergebnis einer Kachel erkennen | Korrekt beantwortete und endgültig unbeantwortete Fragen haben unterschiedliche Symbole auf der Tafel. | Überschaubar; fachliches Ergebnis muss zusätzlich zum bisherigen Erledigt-Status gespeichert werden. Altdaten benötigen eine neutrale Darstellung; siehe 9.3. |
+| Optionales Titelbild | Quizvorlagen können optional ein hochgeladenes Titelbild erhalten. Der genaue Umfang ist in A4 abzustimmen. | Größter Zusatzumfang dieser Runde: Upload, Dateiprüfung, Begrenzung der Größe, Speicherung, Auslieferung sowie Ersetzen und Entfernen. |
+
+### 9.2 Offene Detailentscheidungen
+
+#### A1 – Anzahl und Punkte der Schwierigkeitsstufen
+
+Sollen pro Quiz eine bis sechs oder vier bis sechs Stufen möglich sein? Vorschlag: Alle Kategorien desselben Quiz haben gleich viele Stufen. Die Punktwerte steigen je Stufe um 100, also 100 bis maximal 600. Vierstufige bestehende Vorlagen bleiben unverändert gültig. Mindestanzahl und konkrete Punktewerte sind noch nicht beschlossen.
+
+#### A2 – Verfügbarkeit der Antwortvorschau
+
+Soll das Antwort-Icon nur auf bereits korrekt oder unbeantwortet abgeschlossenen Kacheln verfügbar sein oder zusätzlich auf noch nicht gespielten Fragen? Auf dem gemeinsamen Bildschirm sehen Moderation und Publikum die geöffnete Antwort gleichermaßen. Die Vorschau verändert in beiden Varianten weder Punkte noch den Fragenstatus.
+
+#### A3 – Gültigkeit des öffentlichen Moderator-Antwortlinks
+
+Soll jeder Link fest an eine Frage gebunden sein oder soll ein Link pro Spiel jeweils die aktuelle Frage anzeigen? Ein fester Link pro Frage benötigt keine laufende Synchronisation der Antwortseite, erfordert aber das Scannen eines neuen Codes pro Frage. Ein Spiel-Link kann wiederverwendet werden; beim Fragenwechsel müssen die angezeigte Frage und die verdeckte Antwort jedoch sinnvoll aktualisiert werden.
+
+Vorgeschlagene Begrenzung: Die Links werden spätestens bei Spielende oder Spielabbruch ungültig. Antwortlinks verwenden eigene zufällige UUIDs und werden nicht aus den Team-Buzzerlinks abgeleitet. Diese Details sind noch abzustimmen.
+
+Das Verdecken bis zum Klick schützt vor versehentlichem Mitlesen auf dem Gerät. Wer den öffentlichen Antwortlink besitzt, kann die Antwort aufdecken; ein Login oder ein Identitätsnachweis der Moderation ist ausdrücklich nicht vorgesehen.
+
+#### A4 – Umfang des Titelbild-Uploads
+
+Vorgeschlagener kleiner Umfang: ein Titelbild pro Quizvorlage, JPEG/PNG/WebP bis 5 MB, im Vorlageneditor hochladen, ersetzen und entfernen, Anzeige in der Quizbibliothek. Keine Bildbearbeitung, kein Zuschneiden und keine Medienbibliothek.
+
+Vorgeschlagene Speicherung: Bilddaten in PostgreSQL, damit bestehendes Compose-Deployment und Datenbanksicherung auch die Bilder umfassen und kein zusätzlicher Datei-Speicherort benötigt wird. Die Bilddaten vergrößern entsprechend die Datenbank und deren Sicherungen. Bei Speicherung im Dateisystem wären dagegen ein zusätzliches persistentes Volume sowie dessen Sicherung erforderlich.
+
+Der Umfang, die Formate, das Größenlimit und die Art der Speicherung sind noch nicht beschlossen. Als einfachere Alternative kann zunächst eine externe Bild-URL unterstützt oder die Funktion zurückgestellt werden.
+
+### 9.3 Bestehende laufende Spiele
+
+- Laufende Spiele dürfen durch diese Anpassungen weder zurückgesetzt werden noch Punktestände verlieren.
+- Der erste Entwurf speichert pro Kachel nur einen booleschen Erledigt-Status. Bei früher abgeschlossenen Fragen lässt sich daraus nicht rekonstruieren, ob sie korrekt beantwortet oder als unbeantwortet beendet wurden.
+- Vorschlag für die Umstellung: Bereits erledigte Kacheln ohne genaues Ergebnis behalten ein neutrales Erledigt-Symbol. Neue Bewertungen speichern das Ergebnis ausdrücklich und erhalten das passende Symbol. Dieser Vorschlag erfordert keinen Neustart bestehender Spiele.
+- Neue Felder und gegebenenfalls zusätzliche Tabellen werden durch nachvollziehbare Zustandsanpassungen und explizit registrierte SQL-Migrationen ergänzt. Bestehende vierstufige Spielinstanzen behalten ihre ursprüngliche Fragenzahl.
+
+### 9.4 Status der Änderungsrunde
+
+Die gewünschten Änderungen sind erfasst. A1–A4 werden vor der vollständigen Umsetzung geklärt; ihre Vorschläge wurden noch nicht als Entscheidungen übernommen. Das bedingte Go des Nutzers gilt, sobald die offenen Details geklärt sind. Eine erneute rein formale Freigabe ist danach nicht erforderlich.

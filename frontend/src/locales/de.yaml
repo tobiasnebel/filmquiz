@@ -41,6 +41,7 @@ footer: Für die Liebe zum Film.
 editorTitle: Quiz bearbeiten
 editorNew: Neues Quiz erstellen
 editorText: Eine gute Frage ist der Anfang einer guten Runde.
+editorLevels: Pro Kategorie sind 1–6 Fragen möglich, in allen Kategorien gleich viele. Ihre Reihenfolge bestimmt die Punktwerte von 100 bis maximal 600.
 jsonLabel: Quizvorlage · JSON
 valid: quiz ok
 invalid: quiz fehlerhaft
@@ -72,6 +73,19 @@ progress: "{done} von {total} Fragen gespielt"
 teamsLabel: EURE TEAMS
 teamHint: Team anklicken, QR-Code scannen, mitbuzzern.
 completed: Gespielt
+completedCorrect: Korrekt beantwortet
+completedUnanswered: Unbeantwortet abgeschlossen
+viewAnswer: Antwort ansehen
+hideMenu: Menü ausblenden
+showMenu: Menü einblenden
+moderatorSheet: Moderator-Cheatsheet
+moderatorQrText: Einmal auf dem eigenen Gerät öffnen. Das Cheatsheet enthält alle Fragen, Antworten und Nachweise dieses Spiels. Den Link nur mit der Moderation teilen.
+openCheatsheet: Cheatsheet öffnen
+openBuzzer: Buzzer öffnen
+cheatsheetEyebrow: NUR FÜR DIE MODERATION
+cheatsheetIntro: Alle Antworten dieses Filmabends. Zum Schutz vor versehentlichem Mitlesen zunächst verdeckt.
+revealCheatsheet: Alle Antworten anzeigen
+cheatsheetMissing: Dieses Moderator-Cheatsheet existiert nicht mehr.
 question: FRAGE
 answer: DIE AUFLÖSUNG
 waiting: Buzzer sind freigegeben
@@ -82,6 +96,9 @@ correct: Korrekt
 wrong: Falsch
 rebuzz: Neu buzzern
 discard: Frage unbeantwortet
+discardTitle: Frage endgültig unbeantwortet abschließen?
+discardText: Die Frage zählt danach als erledigt und kann nicht erneut gespielt werden. Bereits gebuchte Punkte bleiben bestehen. Anschließend werden Antwort und Nachweis angezeigt.
+confirmDiscard: Unbeantwortet abschließen
 closeLater: Für später schließen
 next: Weiter zur Fragetafel
 proof: Nachweis ansehen
@@ -124,3 +141,5 @@ error_already_done: Diese Frage ist bereits abgeschlossen.
 error_no_answer: Es liegt keine Auflösung vor.
 error_invalid_action: Diese Aktion ist nicht möglich.
 error_not_found: Dieser Endpunkt existiert nicht.
+error_answer_unavailable: Antworten sind hier erst nach Abschluss der Frage verfügbar.
+error_moderator_missing: Dieses Moderator-Cheatsheet existiert nicht mehr.

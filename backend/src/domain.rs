@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-pub const POINTS: [i64; 4] = [100, 200, 300, 400];
+pub const POINTS: [i64; 6] = [100, 200, 300, 400, 500, 600];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,8 +29,12 @@ pub fn parse_quiz(source: &str) -> Result<Quiz, String> {
     if quiz.title.trim().is_empty() || !(1..=5).contains(&quiz.categories.len()) {
         return Err("invalid_quiz".into());
     }
+    let levels = quiz.categories[0].questions.len();
+    if !(1..=6).contains(&levels) {
+        return Err("invalid_quiz".into());
+    }
     for category in &quiz.categories {
-        if category.title.trim().is_empty() || category.questions.len() != 4 {
+        if category.title.trim().is_empty() || category.questions.len() != levels {
             return Err("invalid_quiz".into());
         }
         for question in &category.questions {
@@ -76,12 +80,21 @@ pub enum Phase {
     Judged,
     Revealed,
 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Correct,
+    Unanswered,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
     pub id: Uuid,
     pub quiz: Quiz,
     pub teams: Vec<Team>,
     pub done: Vec<Vec<bool>>,
+    // Old saved games only have `done`; absent results remain neutral.
+    #[serde(default)]
+    pub outcomes: Vec<Vec<Option<Outcome>>>,
     pub active: Option<Cell>,
     pub round_id: Uuid,
     pub phase: Phase,
@@ -101,11 +114,21 @@ impl Game {
         if !(1..=5).contains(&teams.len()) {
             return Err("invalid_teams".into());
         }
-        let done = vec![vec![false; 4]; quiz.categories.len()];
+        let done = quiz
+            .categories
+            .iter()
+            .map(|category| vec![false; category.questions.len()])
+            .collect();
+        let outcomes = quiz
+            .categories
+            .iter()
+            .map(|category| vec![None; category.questions.len()])
+            .collect();
         Ok(Self {
             id: Uuid::new_v4(),
             quiz,
             done,
+            outcomes,
             teams: teams
                 .into_iter()
                 .map(|t| Team {
@@ -178,6 +201,7 @@ impl Game {
                 };
                 if action.action == "correct" {
                     self.done[cell.category][cell.level] = true;
+                    self.record_outcome(cell, Outcome::Correct);
                     self.phase = Phase::Revealed;
                 } else {
                     self.phase = Phase::Judged;
@@ -189,6 +213,7 @@ impl Game {
                     return Err("already_done".into());
                 }
                 self.done[cell.category][cell.level] = true;
+                self.record_outcome(cell, Outcome::Unanswered);
                 self.phase = Phase::Revealed;
             }
             "close" => {
@@ -220,6 +245,14 @@ impl Game {
         self.round_id = Uuid::new_v4();
         self.phase = Phase::Open;
         self.winner = None;
+    }
+
+    fn record_outcome(&mut self, cell: Cell, outcome: Outcome) {
+        self.outcomes.resize_with(self.done.len(), Vec::new);
+        for (row, done) in self.outcomes.iter_mut().zip(&self.done) {
+            row.resize(done.len(), None);
+        }
+        self.outcomes[cell.category][cell.level] = Some(outcome);
     }
 
     pub fn view(&self) -> Self {
@@ -320,11 +353,72 @@ mod tests {
         assert!(g.view().quiz.categories[0].questions[0].answer.is_empty());
     }
     #[test]
-    fn validation_requires_four_complete_questions() {
+    fn validation_accepts_one_to_six_uniform_complete_levels() {
         let g = fixture();
         assert!(parse_quiz(&serde_json::to_string(&g.quiz).unwrap()).is_ok());
         let mut q = g.quiz;
+        let question = q.categories[0].questions[0].clone();
+        for levels in 1..=6 {
+            q.categories[0].questions = vec![question.clone(); levels];
+            assert!(parse_quiz(&serde_json::to_string(&q).unwrap()).is_ok());
+        }
+        q.categories.push(q.categories[0].clone());
         q.categories[0].questions.pop();
         assert!(parse_quiz(&serde_json::to_string(&q).unwrap()).is_err());
+        q.categories.pop();
+        q.categories[0].questions = vec![question; 7];
+        assert!(parse_quiz(&serde_json::to_string(&q).unwrap()).is_err());
+    }
+
+    #[test]
+    fn legacy_state_keeps_scores_and_neutral_outcomes() {
+        let mut old = fixture();
+        old.done[0][0] = true;
+        old.teams[0].score = -200;
+        let mut value = serde_json::to_value(old).unwrap();
+        value.as_object_mut().unwrap().remove("outcomes");
+        let mut game: Game = serde_json::from_value(value).unwrap();
+        assert!(game.outcomes.is_empty());
+        game.apply(&Action {
+            action: "open".into(),
+            round_id: game.round_id,
+            cell: Some(Cell {
+                category: 0,
+                level: 1,
+            }),
+        })
+        .unwrap();
+        action(&mut game, "discard");
+        assert_eq!(game.outcomes[0][0], None);
+        assert_eq!(game.outcomes[0][1], Some(Outcome::Unanswered));
+        assert_eq!(game.teams[0].score, -200);
+    }
+
+    #[test]
+    fn sixth_level_scores_six_hundred_points() {
+        let mut quiz = fixture().quiz;
+        let question = quiz.categories[0].questions[0].clone();
+        quiz.categories[0].questions.resize(6, question);
+        let mut game = Game::new(
+            quiz,
+            vec![TeamInput {
+                name: "Team".into(),
+                color: "#ffaa00".into(),
+            }],
+        )
+        .unwrap();
+        game.apply(&Action {
+            action: "open".into(),
+            round_id: game.round_id,
+            cell: Some(Cell {
+                category: 0,
+                level: 5,
+            }),
+        })
+        .unwrap();
+        assert!(game.buzz(game.teams[0].id));
+        action(&mut game, "correct");
+        assert_eq!(game.teams[0].score, 600);
+        assert_eq!(game.outcomes[0][5], Some(Outcome::Correct));
     }
 }

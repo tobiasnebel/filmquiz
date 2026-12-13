@@ -27,7 +27,14 @@ pub fn router(state: AppState, frontend_dir: &str) -> Router {
         .route("/games/{id}", axum::routing::delete(api::abort_game))
         .route("/games/{id}/actions", post(api::game_action))
         .route("/games/{id}/buzzer-state", get(api::buzzer_state))
+        .route(
+            "/games/{id}/answers/{category}/{level}",
+            get(api::completed_answer),
+        )
+        .route("/games/{id}/moderator-link", get(api::moderator_token))
         .route("/buzzer/{token}", get(api::team_exists).post(api::buzz))
+        .route("/moderator/{token}", get(api::moderator_metadata))
+        .route("/moderator/{token}/answers", get(api::moderator_answers))
         .fallback(|| async {
             (
                 axum::http::StatusCode::NOT_FOUND,

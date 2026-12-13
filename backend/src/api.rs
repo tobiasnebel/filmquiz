@@ -16,8 +16,8 @@ use uuid::Uuid;
 
 use crate::{
     database,
-    domain::{Action, Game, TeamInput, parse_quiz},
-    entities::{game, session, team_link, template, user},
+    domain::{Action, Game, POINTS, TeamInput, parse_quiz},
+    entities::{game, moderator_link, session, team_link, template, user},
 };
 
 #[derive(Clone)]
@@ -280,6 +280,12 @@ pub async fn start_game(
         .insert(&tx)
         .await?;
     }
+    moderator_link::ActiveModel {
+        token: Set(Uuid::new_v4()),
+        game_id: Set(game.id),
+    }
+    .insert(&tx)
+    .await?;
     tx.commit().await?;
     Ok(Json(game.view()))
 }
@@ -341,11 +347,97 @@ pub async fn team_exists(
     State(state): State<AppState>,
     Path(token): Path<Uuid>,
 ) -> ApiResult<Json<Value>> {
-    team_link::Entity::find_by_id(token)
+    let link = team_link::Entity::find_by_id(token)
         .one(&state.db)
         .await?
         .ok_or_else(|| ApiError::not_found("team_missing"))?;
-    Ok(Json(json!({"exists": true})))
+    let row = game::Entity::find_by_id(link.game_id)
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("team_missing"))?;
+    let game: Game = serde_json::from_value(row.state)?;
+    let team = game
+        .teams
+        .iter()
+        .find(|team| team.id == link.team_id)
+        .ok_or_else(|| ApiError::not_found("team_missing"))?;
+    Ok(Json(json!({"exists": true, "name": team.name})))
+}
+
+pub async fn completed_answer(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, category, level)): Path<(Uuid, usize, usize)>,
+) -> ApiResult<Json<Value>> {
+    let user = authenticated(&state, &headers).await?;
+    let row = game::Entity::find_by_id(id)
+        .filter(game::Column::UserId.eq(user.id))
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("game_missing"))?;
+    let game: Game = serde_json::from_value(row.state)?;
+    if game.done.get(category).and_then(|row| row.get(level)) != Some(&true) {
+        return Err(ApiError::conflict("answer_unavailable"));
+    }
+    let category = &game.quiz.categories[category];
+    let question = &category.questions[level];
+    Ok(Json(
+        json!({"category": category.title, "points": POINTS[level],
+        "answer": question.answer, "link": question.link}),
+    ))
+}
+
+pub async fn moderator_token(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Value>> {
+    let user = authenticated(&state, &headers).await?;
+    game::Entity::find_by_id(id)
+        .filter(game::Column::UserId.eq(user.id))
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("game_missing"))?;
+    let link = moderator_link::Entity::find()
+        .filter(moderator_link::Column::GameId.eq(id))
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("game_missing"))?;
+    Ok(Json(json!({"token": link.token})))
+}
+
+async fn moderator_game(state: &AppState, token: Uuid) -> ApiResult<Game> {
+    let link = moderator_link::Entity::find_by_id(token)
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("moderator_missing"))?;
+    let row = game::Entity::find_by_id(link.game_id)
+        .one(&state.db)
+        .await?
+        .ok_or_else(|| ApiError::not_found("moderator_missing"))?;
+    Ok(serde_json::from_value(row.state)?)
+}
+
+pub async fn moderator_metadata(
+    State(state): State<AppState>,
+    Path(token): Path<Uuid>,
+) -> ApiResult<Json<Value>> {
+    let game = moderator_game(&state, token).await?;
+    Ok(Json(json!({"title": game.quiz.title})))
+}
+
+pub async fn moderator_answers(
+    State(state): State<AppState>,
+    Path(token): Path<Uuid>,
+) -> ApiResult<Json<Value>> {
+    let game = moderator_game(&state, token).await?;
+    Ok(Json(
+        json!({"title": game.quiz.title, "categories": game.quiz.categories.iter().map(|category| {
+        json!({"title": category.title, "questions": category.questions.iter().enumerate().map(|(level, question)| {
+            json!({"points": POINTS[level], "question": question.question, "answer": question.answer, "link": question.link})
+        }).collect::<Vec<_>>()})
+    }).collect::<Vec<_>>()}),
+    ))
 }
 pub async fn buzz(
     State(state): State<AppState>,
