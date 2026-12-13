@@ -26,7 +26,7 @@ pub struct Question {
 
 pub fn parse_quiz(source: &str) -> Result<Quiz, String> {
     let quiz: Quiz = serde_json::from_str(source).map_err(|_| "invalid_quiz")?;
-    if quiz.title.trim().is_empty() || !(1..=5).contains(&quiz.categories.len()) {
+    if quiz.title.trim().is_empty() || !(1..=6).contains(&quiz.categories.len()) {
         return Err("invalid_quiz".into());
     }
     let levels = quiz.categories[0].questions.len();

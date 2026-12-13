@@ -42,6 +42,23 @@ editorTitle: Quiz bearbeiten
 editorNew: Neues Quiz erstellen
 editorText: Eine gute Frage ist der Anfang einer guten Runde.
 editorLevels: Pro Kategorie sind 1–6 Fragen möglich, in allen Kategorien gleich viele. Ihre Reihenfolge bestimmt die Punktwerte von 100 bis maximal 600.
+editorView: Editoransicht
+formEditor: Formular
+sourceEditor: JSON
+quizTitle: Quiztitel
+difficultyLevels: Schwierigkeitsstufen
+categoryNumber: "Kategorie {number}"
+addCategory: Kategorie hinzufügen
+removeCategory: "Kategorie {number} entfernen"
+newQuestion: Neue Frage
+questionText: Fragetext
+answerText: Antworttext
+proofLinkOptional: Nachweislink (optional)
+formUnavailable: Der Entwurf kann noch nicht vollständig als Formular dargestellt werden. Bitte zuerst die JSON-Struktur korrigieren. Dein Quelltext bleibt erhalten.
+removeEditorContentTitle: Inhalte aus dem Entwurf entfernen?
+removeLevelsText: Beim Verringern der Stufen werden die darüberliegenden Fragen und Antworten in allen Kategorien entfernt. Bereits gespeicherte Vorlagen ändern sich erst beim Speichern.
+removeCategoryText: Die Kategorie und ihre Fragen werden aus dem Entwurf entfernt. Die gespeicherte Vorlage ändert sich erst beim Speichern.
+removeContent: Inhalte entfernen
 jsonLabel: Quizvorlage · JSON
 valid: quiz ok
 invalid: quiz fehlerhaft
@@ -64,6 +81,8 @@ back: Zurück
 resumeTitle: Euer Filmabend geht weiter.
 resumeText: Dein aktives Spiel wartet mit allen Fragen und Punkteständen auf dich.
 resume: Spiel fortsetzen
+activeGameChanged: Das aktive Spiel hat sich geändert. Die Übersicht wurde aktualisiert. Bitte wähle erneut, welches Spiel du fortsetzen oder abbrechen möchtest.
+gameNoLongerActive: Dieses Spiel wurde inzwischen beendet. Die Übersicht wurde aktualisiert.
 abort: Spiel abbrechen
 abortTitle: Filmabend abbrechen?
 abortText: Der Spielstand wird gelöscht und alle Buzzerlinks werden ungültig.

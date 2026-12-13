@@ -81,7 +81,9 @@ npm ci
 npm run build
 ```
 
-Für die Browser-Integrationstests Backend und Frontend starten, dann im Frontend-Verzeichnis `npm run test:e2e` ausführen. Die Tests lesen die lokalen Zugangsdaten aus `.env`. Unter Windows wird das vorhandene Microsoft Edge verwendet; auf anderen Plattformen zunächst `npx playwright install chromium` ausführen. Optional kann `PLAYWRIGHT_CHANNEL` einen anderen installierten Browser wählen. `E2E_BASE_URL` überschreibt die Standardadresse `http://localhost:5173`.
+Für Browser-Prüfungen ohne Datenbankänderungen das Frontend starten und im Frontend-Verzeichnis `npm run test:e2e -- ui-safe.spec.ts` ausführen. Diese Tests fangen alle API-Aufrufe ab und prüfen unter anderem Formular/JSON-Abgleich, Bestätigungen, Kachelvorschau, Menü und öffentliche Seiten.
+
+Die vollständigen Spieltests in `game.spec.ts` werden gegen eine dafür vorgesehene Testinstanz mit Backend und Frontend ausgeführt; sie legen Testquizze und Spiele an. `E2E_USERNAME` und `E2E_PASSWORD` können Testzugangsdaten vorgeben, sonst werden die lokalen Zugangsdaten aus `.env` gelesen. Unter Windows wird das vorhandene Microsoft Edge verwendet; auf anderen Plattformen zunächst `npx playwright install chromium` ausführen. Optional kann `PLAYWRIGHT_CHANNEL` einen anderen installierten Browser wählen. `E2E_BASE_URL` überschreibt die Standardadresse `http://localhost:5173`.
 
 Die GitHub-Actions-Workflows `Backend` und `Frontend` prüfen und bauen die jeweiligen Teile bei passenden Änderungen und können auch manuell ausgelöst werden. Der Backend-Workflow führt den Integrationstest mit einer PostgreSQL-Testdatenbank aus.
 
@@ -99,6 +101,15 @@ Das gemeinsame Image kann auch separat gebaut werden:
 
 ```sh
 docker build -t filmquiz:local .
+```
+
+Für GHCR:
+```sh
+docker build -t filmquiz:local --label org.opencontainers.image.source="https://github.com/[your_gh_user]/filmquiz" .
+
+docker login ghcr.io -u [your_gh_user]
+docker tag filmquiz:local ghcr.io/[your_gh_user]/filmquiz:latest
+docker push ghcr.io/[your_gh_user]/filmquiz:latest
 ```
 
 Status, Logs und Beenden:

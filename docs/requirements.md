@@ -1,8 +1,8 @@
 # Anforderungen an die Filmquiz-Webanwendung
 
-Stand: 13.12.2026 · Status: Erster Entwurf umgesetzt; weitere Anpassungen in Abstimmung (Abschnitt 9).
+Stand: 13.12.2026 · Status: Anpassungen nach dem ersten Praxistest abgestimmt; zusätzlicher Formular-Editor ergänzt (Abschnitt 9).
 
-Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden. Die Anforderungen des ersten Entwurfs sind geklärt und umgesetzt. Abschnitt 9 dokumentiert die anschließend gewünschten Änderungen und deren verbleibende Rückfragen; noch offene Vorschläge sind keine beschlossenen Anforderungen.
+Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden und der anschließenden Anpassungen. Abschnitt 9 beschreibt die Entscheidungen nach dem ersten Praxistest und den zusätzlich gewünschten Formular-Editor. Es bestehen dazu keine offenen fachlichen Rückfragen.
 
 ## 1. Ziel und Begriffe
 
@@ -23,12 +23,15 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Ein Admin kann Quizze starten.
 - Eine Quizvorlage hat einen Titel, Kategorien und Fragen.
 - Ein Quiz hat mindestens eine und höchstens fünf Kategorien.
-- Jede Kategorie hat vier Schwierigkeitsstufen mit den festen Punktwerten 100, 200, 300 und 400.
+- Ein Quiz hat eine bis sechs Schwierigkeitsstufen. Alle Kategorien desselben Quiz haben gleich viele Stufen. Die festen Punktwerte sind der Reihe nach 100, 200, 300, 400, 500 und 600, soweit die jeweilige Stufe vorhanden ist.
 - Nachträgliche Änderungen an der Quizvorlage verändern bereits gestartete Quizinstanzen nicht.
 - Quizinstanzen enthalten eine unabhängige Kopie des Quizinhalts und haben keine Referenz auf die Quizvorlage. Das Löschen einer Vorlage lässt bestehende Instanzen unverändert bestehen.
-- Pro Kombination aus Kategorie und Schwierigkeitsstufe gibt es genau eine Frage; die Tafel besteht entsprechend aus vier bis zwanzig Kacheln.
+- Pro Kombination aus Kategorie und Schwierigkeitsstufe gibt es genau eine Frage; die Tafel besteht entsprechend aus einer bis dreißig Kacheln.
 - Unvollständige und fehlerhafte Quizvorlagen dürfen als Entwurf gespeichert werden.
-- Der Editor bleibt einfach: Ein JSON-Texteditor genügt.
+- Ein einfacher Formular-Editor bietet Felder für Quiztitel, Kategorien, Schwierigkeitsstufen, Fragetext, Antworttext und optionalen Nachweislink und erzeugt daraus den JSON-Payload.
+- Der JSON-Texteditor bleibt als zweite Ansicht erhalten. Beide Ansichten bearbeiten denselben Entwurf.
+- Kategorien und Stufen werden im Formular innerhalb der gültigen Grenzen ergänzt; das Entfernen gefüllter Kategorien oder Stufen erfordert eine Bestätigung.
+- Fehlerhaftes oder im Formular nicht verlustfrei darstellbares JSON bleibt im Quelltext erhalten. Das Formular wird erst verfügbar, wenn die Struktur darstellbar ist. Überzählige Kategorien und Stufen können zur manuellen Korrektur im Formular angezeigt werden; sie werden nicht automatisch gelöscht.
 - Ein Validator prüft die Vorlage. Die angezeigte Rückmeldung lautet ausschließlich „quiz ok“ oder „quiz fehlerhaft“.
 - Nur vollständige, gültige Quizvorlagen dürfen gestartet werden. Fehlerhafte Quizvorlagen sind nicht startbar.
 - Zur Speicherung genügt eine JSON-Struktur in einer Spalte der PostgreSQL-Datenbank; eine Aufteilung des Quizinhalts in separate relationale Tabellen ist nicht erforderlich.
@@ -41,6 +44,8 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Weitere Medieninhalte wie Bilder, Audio und eingebettete Videos sind nicht vorgesehen. Externe Nachweislinks bleiben möglich.
 - Nach „korrekt“ sowie nach „Frage unbeantwortet“ beziehungsweise dem endgültigen Verwerfen werden der Antworttext und ein vorhandener Nachweislink angezeigt.
 - Während die Frage noch beantwortet werden kann, wird der Antworttext nicht angezeigt. Das Schließen für eine spätere Auswahl deckt die Antwort nicht auf.
+- Auf bereits deaktivierten Kacheln öffnet ein separates Antwort-Icon eine reine Antwortansicht mit Nachweislink. Diese Vorschau verändert weder Punkte noch Fragenstatus oder Buzzerzustand. Auf noch nicht gespielten Kacheln gibt es kein Antwort-Icon.
+- Ein öffentlicher, zufälliger Moderator-Link pro laufendem Spiel führt zu einem Cheatsheet mit allen Fragen, Antworten, Punktwerten und vorhandenen Nachweislinks. Ein einmaliger Klick deckt die gesamte Liste auf. Der Link wird bei Spielende oder Abbruch ungültig und ist unabhängig von den Team-Buzzerlinks.
 
 ### 2.3 Quizinstanzen und Teams
 
@@ -59,6 +64,8 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 
 - Ein aktives Spiel ist dem angemeldeten Nutzer zugeordnet.
 - Pro Nutzer darf höchstens ein Spiel gleichzeitig aktiv sein. Der Nutzer kann dieses Spiel fortsetzen oder abbrechen.
+- Solange ein aktives Spiel bekannt ist und die Anzeige „Spiel fortsetzen“ erscheint, sind sämtliche „Spiel vorbereiten“-Buttons deaktiviert. Nach Spielende oder Abbruch werden sie wieder freigegeben, soweit die Vorlage gültig ist. Vor einer neuen Vorbereitung wird zusätzlich der Serverzustand geprüft, um Änderungen in anderen Tabs zu berücksichtigen.
+- Fortsetzen und Öffnen des Abbruchdialogs gleichen die aktive Instanz mit dem Server ab. Wurde sie inzwischen beendet oder ersetzt, wird die Übersicht aktualisiert. Ein fehlgeschlagener Abbruch einer veralteten Instanz darf nicht automatisch ein anderes, noch nicht bestätigtes Spiel abbrechen.
 - Spielstand, Punktestände und Fragenfortschritt werden so gespeichert, dass das aktive Spiel nach dem Neuladen der Seite fortgesetzt werden kann.
 - Verschiedene Nutzer können parallel jeweils ihr eigenes aktives Spiel betreiben. Die Begrenzung auf ein aktives Spiel gilt pro Nutzer, nicht für das gesamte System.
 - Abgeschlossene Spiele sind später nicht mehr abrufbar; eine Spielhistorie ist nicht vorgesehen. Die unmittelbare Abschlusszusammenfassung bleibt Teil des Spielablaufs.
@@ -89,6 +96,8 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Eine geöffnete Frage lässt sich auch ohne Buzzereingabe schließen.
 - Nach versehentlichem Öffnen entscheidet die Moderation ausdrücklich zwischen endgültigem Verwerfen und dem Schließen zur späteren Wiederverwendung.
 - „Verwerfen“ und „Frage unbeantwortet“ bezeichnen hier dieselbe fachliche Wirkung; die genaue Beschriftung der Oberfläche ist noch nicht festgelegt.
+- „Frage unbeantwortet“ trägt ein Warnsymbol und eine dezente Signalfarbe. Die endgültige Aktion erfordert eine ausdrückliche Bestätigung; Abbrechen des Dialogs verändert nichts.
+- Neue Abschlüsse speichern getrennt, ob eine Frage korrekt beantwortet oder unbeantwortet abgeschlossen wurde. Beide Fälle haben unterschiedliche Symbole auf der Tafel. Altdaten ohne genaues Ergebnis behalten ein neutrales Symbol.
 
 ### 2.6 Spielende und Auswertung
 
@@ -108,6 +117,8 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Die Frage öffnet sich durch Auswahl eines Feldes.
 - Das Buzzer-Popup zeigt das berücksichtigte Team und die vier vorgesehenen Aktionen.
 - Moderation und Publikum nutzen denselben Bildschirm und dieselbe Ansicht.
+- Das Menü lässt sich vollständig einklappen. Eine weiterhin erreichbare Schaltfläche blendet es wieder ein; die Auswahl wird lokal gespeichert und die Spielfläche nutzt den frei werdenden Platz.
+- Der Moderator-Link ist sowohl auf der Fragetafel als auch über ein Icon bei „Team … war zuerst“ zugänglich. Ein Popup zeigt einen QR-Code und darunter einen anklickbaren Link zum Öffnen des spielweiten Cheatsheets in einem neuen Tab beziehungsweise Fenster.
 - Die Oberfläche ist zunächst deutsch.
 - Die Oberfläche bietet einen Dark- und einen Light-Modus. Die Auswahl wird lokal gespeichert; ohne gespeicherte Auswahl orientiert sich das UI an der Systemeinstellung.
 - Oberflächentexte werden von Anfang an in einer separaten Sprachdatei gepflegt, um spätere Übersetzungen zu vereinfachen. YAML ist das bevorzugte Format.
@@ -118,7 +129,7 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Ein Klick auf ein Team in der Frageübersicht öffnet ein kleines Popup mit dessen QR-Code.
 - Es wird jeweils nur der QR-Code eines Teams angezeigt, damit die Teilnehmenden gezielt den passenden Code scannen können.
 - Mehrere Personen dürfen für dasselbe Team die Buzzerfunktion nutzen.
-- Die Seite dient ausschließlich dem Buzzern und zeigt einen Buzzerbutton.
+- Die Seite dient dem Buzzern und zeigt den zugehörigen Teamnamen sowie einen Buzzerbutton.
 - Der Button ruft einen zugehörigen Backend-Endpunkt auf.
 - Das Buzzern erfolgt durch einen einfachen HTTP-Aufruf. Die UUID in der URL bestimmt das Team; eine zusätzliche Team-ID im Aufruf ist nicht erforderlich.
 - Ein Login ist hierfür nicht nötig; eine UUID in der URL genügt als Absicherung.
@@ -134,6 +145,7 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Ein Loginbildschirm ist vorgesehen.
 - Der Admin darf Quizvorlagen verwalten und Quizinstanzen starten und moderieren.
 - Teammitglieder benötigen für die Buzzerseite keinen eigenen Benutzeraccount.
+- Das Moderator-Cheatsheet ist ebenfalls ohne Login über seine eigene UUID erreichbar. Das Aufdecken per Klick verhindert versehentliches Mitlesen, ist aber keine Identitätsprüfung.
 
 ## 5. Technik und Architektur
 
@@ -263,54 +275,41 @@ Die fachliche und technische Anforderungsklärung ist abgeschlossen. Sämtliche 
 
 ## 9. Anpassungen nach dem ersten Praxistest
 
-Die folgenden Änderungen wurden für die nächste Version gewünscht. Die bisherigen Festlegungen zu vier Schwierigkeitsstufen und zur reinen Frage-/Antwortanzeige werden dabei entsprechend erweitert. Noch abzustimmende Details sind unter A1–A4 erfasst. Eine Umsetzung dieser Änderungsrunde ist bislang nicht erfolgt.
+Die folgenden Anpassungen sind abgestimmt und zusammen mit dem zusätzlich gewünschten Formular-Editor umgesetzt. Sie ergänzen beziehungsweise ersetzen die entsprechenden Anforderungen des ersten Entwurfs.
 
-### 9.1 Gewünschte Änderungen
+| Thema | Entscheidung |
+| --- | --- |
+| Endgültig unbeantwortet schließen | Warnsymbol, dezente Signalfarbe und Bestätigungsdialog; Abbrechen des Dialogs verändert keine Frage. |
+| Antwortvorschau | Separates Icon ausschließlich auf deaktivierten, bereits abgeschlossenen Kacheln. Es zeigt Antwort und Nachweis ohne Änderung von Punkten oder Spielzustand. |
+| Moderator-Cheatsheet | Ein eigener öffentlicher Link für das ganze aktive Spiel, der alle Fragen und Antworten sowie die Nachweislinks auflistet. Ein einmaliger Klick deckt die Liste auf. Kein einzelner Link pro Frage; der Link gilt bis Spielende oder Abbruch. |
+| Zugriff auf das Cheatsheet | Moderator-Icon auf der Tafel und bei der Anzeige des zuerst buzzenden Teams. Popup mit spielweitem QR-Code und anklickbarem Link für ein neues Fenster beziehungsweise einen neuen Tab. |
+| Menü | Einklappbar mit dauerhaft erreichbarer Möglichkeit zum erneuten Einblenden. |
+| Schwierigkeitsstufen | Eine bis sechs Stufen, gleich viele in allen Kategorien desselben Quiz. Punktwerte 100 bis maximal 600 in Schritten zu 100. |
+| Teamname am Buzzer | Der Teamname wird auf der Buzzerseite angezeigt; ungültige Links zeigen weiterhin nur die Meldung über das nicht existierende Team. |
+| Kachelsymbole | Unterschiedliche Symbole für korrekt beantwortet und endgültig unbeantwortet. Alte abgeschlossene Kacheln ohne genaues Ergebnis bleiben neutral markiert. |
+| Titelbild-Upload | Vorerst zurückgestellt. Es werden weder Upload noch externe Bild-URLs ergänzt. |
+| Formular-Editor | Einfache grafische Darstellung und Bearbeitung desselben JSON-Payloads wie im weiterhin vorhandenen Quelltexteditor. |
 
-| Bereich | Anforderung | Einordnung des Aufwands |
-| --- | --- | --- |
-| Endgültig unbeantwortet schließen | „Frage unbeantwortet“ erhält ein Warnsymbol und eine dezente Signalfarbe. Vor der endgültigen Aktion erscheint eine Bestätigung ähnlich dem Dialog zum Spielabbruch. Abbrechen der Bestätigung verändert die Frage nicht. | Klein; vorhandener Bestätigungsdialog kann wiederverwendet werden. |
-| Antwort direkt von der Tafel ansehen | Ein eigener kleiner Iconbereich der Kachel öffnet ausschließlich Antworttext und vorhandenen Nachweislink. Die Frage wird dabei nicht erneut als Spielaktion geöffnet; Punkte, Buzzer und Abschlussstatus werden nicht verändert. Auf welchen Kacheln das Icon verfügbar ist, wird in A2 geklärt. | Überschaubar; die bisher ausgeblendeten Antworten müssen gezielt über die authentifizierte API abrufbar werden. |
-| Antwort auf einem separaten Gerät | Bei der Anzeige „Team … war zuerst“ gibt es ein Moderator-Icon. Es öffnet einen QR-Code sowie darunter einen anklickbaren Link. Dieser öffnet die öffentliche Antwortseite in einem neuen Tab beziehungsweise Fenster. Die Seite benötigt keinen Login und verdeckt die Antwort zunächst; erst ein Klick zeigt sie. Der genaue Geltungsbereich des Links ist in A3 offen. | Mittel; zusätzlicher öffentlicher Zugriff mit eigenem zufälligem Link und definiertem Lebenszyklus. |
-| Menü einklappen | Das Menü kann ausgeblendet beziehungsweise eingeklappt werden, insbesondere während eines Spiels. Die Möglichkeit zum erneuten Einblenden bleibt erreichbar. | Klein; Zustand der Darstellung und Anpassung der verfügbaren Spielfläche. |
-| Mehr Schwierigkeitsstufen | Eine Quizvorlage unterstützt bis zu sechs Stufen. Mindestanzahl, Punktewerte und einheitliche Anzahl je Kategorie sind in A1 abzustimmen. Bestehende Vorlagen mit vier Stufen bleiben nutzbar. | Mittel; Validierung, Spielzustand und bisher fest auf vier Stufen ausgelegte Darstellung werden angepasst. |
-| Teamname am Buzzer | Die Buzzerseite zeigt zusätzlich den Namen des zugehörigen Teams. Ungültige Teamlinks zeigen weiterhin ausschließlich die Meldung, dass das Team nicht existiert. | Klein; Name wird beim Prüfen des Teamlinks mitgeliefert. |
-| Ergebnis einer Kachel erkennen | Korrekt beantwortete und endgültig unbeantwortete Fragen haben unterschiedliche Symbole auf der Tafel. | Überschaubar; fachliches Ergebnis muss zusätzlich zum bisherigen Erledigt-Status gespeichert werden. Altdaten benötigen eine neutrale Darstellung; siehe 9.3. |
-| Optionales Titelbild | Quizvorlagen können optional ein hochgeladenes Titelbild erhalten. Der genaue Umfang ist in A4 abzustimmen. | Größter Zusatzumfang dieser Runde: Upload, Dateiprüfung, Begrenzung der Größe, Speicherung, Auslieferung sowie Ersetzen und Entfernen. |
+### 9.1 Formular- und Quelltexteditor
 
-### 9.2 Offene Detailentscheidungen
+- Der Formular-Editor ist die Standardansicht für darstellbare Vorlagen und neue Quizze.
+- Er bietet Quiztitel, Kategorieüberschriften, gemeinsame Stufenanzahl und je Stufe Fragetext, Antworttext und optionalen Nachweislink.
+- Neue Entwürfe beginnen weiterhin mit einer Kategorie und vier leeren Fragen. Die Stufenanzahl ist auf eine bis sechs einstellbar.
+- Änderungen im Formular erzeugen korrekt maskiertes JSON; Änderungen im JSON-Editor erscheinen nach dem Wechsel im Formular, soweit die Struktur darstellbar ist.
+- Syntaxfehler, nicht darstellbare Datentypen und unbekannte Felder führen nicht zum Verlust des Quelltexts. In diesem Fall bleibt der JSON-Editor verfügbar und die Formularansicht ist bis zur Korrektur deaktiviert.
+- Überzählige Kategorien oder Stufen in bestehenden Entwürfen bleiben zum Korrigieren sichtbar. Hinzufügen ist nur bis zur gültigen Grenze möglich. Das Entfernen gefüllter Kategorien oder Stufen erfordert eine Bestätigung.
+- Fehlende bekannte Textfelder können als leere Formularfelder ergänzt werden. Ungleich lange Fragenlisten werden für die Darstellung durch leere Fragen bis zur höchsten vorhandenen Stufe ergänzt; vorhandene Inhalte bleiben erhalten.
+- Der Validator bleibt maßgeblich für die Startbarkeit und gibt weiterhin nur „quiz ok“ oder „quiz fehlerhaft“ zurück. Unvollständige Entwürfe bleiben speicherbar.
+- Lokale Beispieldateien werden nicht automatisch umgeschrieben oder in bestehende gespeicherte Vorlagen übernommen.
 
-#### A1 – Anzahl und Punkte der Schwierigkeitsstufen
+### 9.2 Bestehende laufende Spiele und Migration
 
-Sollen pro Quiz eine bis sechs oder vier bis sechs Stufen möglich sein? Vorschlag: Alle Kategorien desselben Quiz haben gleich viele Stufen. Die Punktwerte steigen je Stufe um 100, also 100 bis maximal 600. Vierstufige bestehende Vorlagen bleiben unverändert gültig. Mindestanzahl und konkrete Punktewerte sind noch nicht beschlossen.
+- Bestehende Spiele und Punktestände werden erhalten.
+- Vorherige Versionen speicherten pro Kachel nur einen booleschen Erledigt-Status. Daraus kann kein früheres fachliches Ergebnis rekonstruiert werden; solche Kacheln erhalten ein neutrales Symbol.
+- Neue Bewertungen speichern das Ergebnis zusätzlich ausdrücklich. Bisher fehlende Ergebnisfelder können beim Laden verarbeitet und bei späteren Änderungen ergänzt werden.
+- Bestehende vierstufige Spielinstanzen behalten ihre ursprüngliche Fragenzahl, auch wenn ihre ehemalige Vorlage geändert wird.
+- Die explizite Migration `v02-moderator-links.sql` ergänzt eigene Moderator-Links für bestehende Spiele. Diese Links haben keine Referenz auf eine Quizvorlage und werden über die Spielzuordnung bei Spielende oder Abbruch entfernt.
 
-#### A2 – Verfügbarkeit der Antwortvorschau
+### 9.3 Freigabe und Prüfung
 
-Soll das Antwort-Icon nur auf bereits korrekt oder unbeantwortet abgeschlossenen Kacheln verfügbar sein oder zusätzlich auf noch nicht gespielten Fragen? Auf dem gemeinsamen Bildschirm sehen Moderation und Publikum die geöffnete Antwort gleichermaßen. Die Vorschau verändert in beiden Varianten weder Punkte noch den Fragenstatus.
-
-#### A3 – Gültigkeit des öffentlichen Moderator-Antwortlinks
-
-Soll jeder Link fest an eine Frage gebunden sein oder soll ein Link pro Spiel jeweils die aktuelle Frage anzeigen? Ein fester Link pro Frage benötigt keine laufende Synchronisation der Antwortseite, erfordert aber das Scannen eines neuen Codes pro Frage. Ein Spiel-Link kann wiederverwendet werden; beim Fragenwechsel müssen die angezeigte Frage und die verdeckte Antwort jedoch sinnvoll aktualisiert werden.
-
-Vorgeschlagene Begrenzung: Die Links werden spätestens bei Spielende oder Spielabbruch ungültig. Antwortlinks verwenden eigene zufällige UUIDs und werden nicht aus den Team-Buzzerlinks abgeleitet. Diese Details sind noch abzustimmen.
-
-Das Verdecken bis zum Klick schützt vor versehentlichem Mitlesen auf dem Gerät. Wer den öffentlichen Antwortlink besitzt, kann die Antwort aufdecken; ein Login oder ein Identitätsnachweis der Moderation ist ausdrücklich nicht vorgesehen.
-
-#### A4 – Umfang des Titelbild-Uploads
-
-Vorgeschlagener kleiner Umfang: ein Titelbild pro Quizvorlage, JPEG/PNG/WebP bis 5 MB, im Vorlageneditor hochladen, ersetzen und entfernen, Anzeige in der Quizbibliothek. Keine Bildbearbeitung, kein Zuschneiden und keine Medienbibliothek.
-
-Vorgeschlagene Speicherung: Bilddaten in PostgreSQL, damit bestehendes Compose-Deployment und Datenbanksicherung auch die Bilder umfassen und kein zusätzlicher Datei-Speicherort benötigt wird. Die Bilddaten vergrößern entsprechend die Datenbank und deren Sicherungen. Bei Speicherung im Dateisystem wären dagegen ein zusätzliches persistentes Volume sowie dessen Sicherung erforderlich.
-
-Der Umfang, die Formate, das Größenlimit und die Art der Speicherung sind noch nicht beschlossen. Als einfachere Alternative kann zunächst eine externe Bild-URL unterstützt oder die Funktion zurückgestellt werden.
-
-### 9.3 Bestehende laufende Spiele
-
-- Laufende Spiele dürfen durch diese Anpassungen weder zurückgesetzt werden noch Punktestände verlieren.
-- Der erste Entwurf speichert pro Kachel nur einen booleschen Erledigt-Status. Bei früher abgeschlossenen Fragen lässt sich daraus nicht rekonstruieren, ob sie korrekt beantwortet oder als unbeantwortet beendet wurden.
-- Vorschlag für die Umstellung: Bereits erledigte Kacheln ohne genaues Ergebnis behalten ein neutrales Erledigt-Symbol. Neue Bewertungen speichern das Ergebnis ausdrücklich und erhalten das passende Symbol. Dieser Vorschlag erfordert keinen Neustart bestehender Spiele.
-- Neue Felder und gegebenenfalls zusätzliche Tabellen werden durch nachvollziehbare Zustandsanpassungen und explizit registrierte SQL-Migrationen ergänzt. Bestehende vierstufige Spielinstanzen behalten ihre ursprüngliche Fragenzahl.
-
-### 9.4 Status der Änderungsrunde
-
-Die gewünschten Änderungen sind erfasst. A1–A4 werden vor der vollständigen Umsetzung geklärt; ihre Vorschläge wurden noch nicht als Entscheidungen übernommen. Das bedingte Go des Nutzers gilt, sobald die offenen Details geklärt sind. Eine erneute rein formale Freigabe ist danach nicht erforderlich.
+Die Rückfragen der Änderungsrunde sind beantwortet und die Umsetzung einschließlich des Formular-Editors ist erfolgt. Rust-Tests prüfen die neuen Stufenzahlen, getrennte Ergebnisse, Antwortvorschau, öffentlichen Moderatorzugriff und die Migration bestehender Spiele. Sechs Browser-Prüfungen mit abgefangenen API-Aufrufen prüfen die neuen Oberflächen ohne Änderungen an gespeicherten Quizzen oder laufenden Spielen. Das gemeinsame Docker-Image wurde gebaut und lokal gestartet; Anwendung und Datenbank melden einen gesunden Zustand.
