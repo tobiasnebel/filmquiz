@@ -1,0 +1,41 @@
+{
+  "title": "Ein Abend im Kino",
+  "categories": [
+    {
+      "title": "Kultfilme",
+      "questions": [
+        { "question": "Welcher Film erzählt die Liebesgeschichte von Jack und Rose auf einem Ozeandampfer?", "answer": "Titanic", "link": "https://de.wikipedia.org/wiki/Titanic_(1997)" },
+        { "question": "Wie heißt der Archäologe mit Hut und Peitsche, gespielt von Harrison Ford?", "answer": "Indiana Jones" },
+        { "question": "In welchem Film heißt es: ‚Das Leben ist wie eine Schachtel Pralinen‘?", "answer": "Forrest Gump" },
+        { "question": "Wie heißt das Hotel in Stanley Kubricks ‚Shining‘?", "answer": "Overlook Hotel", "link": "https://de.wikipedia.org/wiki/Shining_(1980)" }
+      ]
+    },
+    {
+      "title": "Science Fiction",
+      "questions": [
+        { "question": "Welche Filmreihe macht den Satz ‚Möge die Macht mit dir sein‘ berühmt?", "answer": "Star Wars" },
+        { "question": "Welche Farbe hat die Pille, mit der Neo in ‚Matrix‘ die Wahrheit entdeckt?", "answer": "Rot", "link": "https://de.wikipedia.org/wiki/Matrix_(Film)" },
+        { "question": "Welches Automodell dient in ‚Zurück in die Zukunft‘ als Zeitmaschine?", "answer": "Ein DeLorean DMC-12" },
+        { "question": "Wie heißt der Bordcomputer in ‚2001: Odyssee im Weltraum‘?", "answer": "HAL 9000" }
+      ]
+    },
+    {
+      "title": "Animation",
+      "questions": [
+        { "question": "Wie heißt der junge Löwe in ‚Der König der Löwen‘?", "answer": "Simba" },
+        { "question": "Welches Studio produzierte ‚Toy Story‘?", "answer": "Pixar" },
+        { "question": "Wie heißt die kochbegeisterte Ratte in ‚Ratatouille‘?", "answer": "Rémy" },
+        { "question": "Wer führte Regie bei ‚Chihiros Reise ins Zauberland‘?", "answer": "Hayao Miyazaki", "link": "https://de.wikipedia.org/wiki/Chihiros_Reise_ins_Zauberland" }
+      ]
+    },
+    {
+      "title": "Hinter der Kamera",
+      "questions": [
+        { "question": "Welchen Spitznamen trägt der bekannteste Filmpreis Hollywoods?", "answer": "Oscar" },
+        { "question": "Wer führte Regie bei ‚Jurassic Park‘ von 1993?", "answer": "Steven Spielberg" },
+        { "question": "Welcher Komponist schrieb die Musik zu ‚Star Wars‘ und ‚Indiana Jones‘?", "answer": "John Williams" },
+        { "question": "Wie bezeichnet man eine durchgehende Einstellung ohne sichtbaren Schnitt?", "answer": "Plansequenz (auch als One-Take bezeichnet)" }
+      ]
+    }
+  ]
+}

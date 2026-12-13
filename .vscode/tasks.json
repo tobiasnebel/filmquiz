@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Backend: starten", "type": "shell", "command": "cargo run", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": ["$rustc"], "isBackground": true },
+    { "label": "Backend: bauen", "type": "shell", "command": "cargo build", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": ["$rustc"], "group": "build" },
+    { "label": "Frontend: starten", "type": "shell", "command": "npm run dev", "windows": { "command": "npm.cmd run dev" }, "options": { "cwd": "${workspaceFolder}/frontend" }, "problemMatcher": [], "isBackground": true },
+    { "label": "Frontend: bauen", "type": "shell", "command": "npm run build", "windows": { "command": "npm.cmd run build" }, "options": { "cwd": "${workspaceFolder}/frontend" }, "problemMatcher": [], "group": "build" },
+    { "label": "Datenbank: starten", "type": "shell", "command": "docker compose up -d db", "problemMatcher": [] }
+  ]
+}

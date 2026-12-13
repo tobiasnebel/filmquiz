@@ -1,0 +1,287 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Clapperboard, Moon, Sun, LogOut, Plus, Play, PencilLine, Trash2, ArrowLeft, ArrowRight, Check, X, QrCode, RotateCcw, Trophy, LoaderCircle, Copy, Maximize, Film, Library, ExternalLink, Circle } from '@lucide/vue'
+import QRCode from 'qrcode'
+import Modal from './components/Modal.vue'
+import { api, ApiError } from './api'
+import { t } from './i18n'
+import type { BuzzerState, Cell, Game, Quiz, Team, TeamInput, Template } from './types'
+
+const loading = ref(true)
+const busy = ref(false)
+const error = ref('')
+const notice = ref('')
+const username = ref('')
+const credentials = ref({ username: '', password: '' })
+const templates = ref<Template[]>([])
+const game = ref<Game | null>(null)
+const view = ref<'library' | 'game'>('library')
+const theme = ref(document.documentElement.dataset.theme ?? 'dark')
+const editing = ref(false)
+const editId = ref<string | null>(null)
+const source = ref('')
+const validity = ref<boolean | null>(null)
+const setup = ref<Template | null>(null)
+const teams = ref<TeamInput[]>([])
+const confirmation = ref<{ kind: 'delete' | 'abort'; id: string } | null>(null)
+const qr = ref<{ team: Team; image: string; url: string } | null>(null)
+const copied = ref(false)
+const pollError = ref(false)
+const colors = ['#fa9962', '#8ca8ff', '#b5cf7a', '#d2a4e8', '#64c9c4']
+let epoch = 0
+let noticeTimer: ReturnType<typeof setTimeout>
+const buzzerMatch = location.pathname.match(/^\/buzzer\/([0-9a-f-]+)\/?$/i)
+const isBuzzer = location.pathname.startsWith('/buzzer/')
+const buzzerToken = buzzerMatch?.[1]
+const buzzerExists = ref(false)
+const buzzerFeedback = ref('')
+const points = [100, 200, 300, 400]
+
+const activeQuestion = computed(() => {
+  const g = game.value
+  if (!g?.active) return null
+  return g.quiz.categories[g.active.category].questions[g.active.level]
+})
+const winner = computed(() => game.value?.teams.find(team => team.id === game.value?.winner))
+const doneCount = computed(() => game.value?.done.flat().filter(Boolean).length ?? 0)
+const ranked = computed(() => {
+  const sorted = [...(game.value?.teams ?? [])].sort((a, b) => b.score - a.score)
+  const minimum = Math.min(0, ...sorted.map(team => team.score))
+  const maximum = Math.max(0, ...sorted.map(team => team.score))
+  const range = Math.max(1, maximum - minimum)
+  const zero = -minimum / range * 100
+  return sorted.map((team, index) => ({ ...team, rank: sorted.findIndex(other => other.score === team.score) + 1,
+    width: Math.abs(team.score) / range * 100,
+    left: team.score >= 0 ? zero : (team.score - minimum) / range * 100, zero, index }))
+})
+
+function showError(cause: unknown) {
+  const code = cause instanceof ApiError ? cause.code : 'server_error'
+  error.value = t(`error_${code}`)
+  if (cause instanceof ApiError && cause.status === 401) username.value = ''
+}
+function flash(message: string) {
+  notice.value = message
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => { notice.value = '' }, 3000)
+}
+async function perform(fn: () => Promise<void>) {
+  if (busy.value) return
+  busy.value = true; error.value = ''; epoch++
+  try { await fn() } catch (cause) { showError(cause) } finally { busy.value = false }
+}
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = theme.value
+  localStorage.setItem('filmquiz-theme', theme.value)
+}
+function reloadPage() { location.reload() }
+async function loadLibrary() { templates.value = await api<Template[]>('/templates') }
+async function loadSession() {
+  loading.value = true; error.value = ''
+  try {
+    const user = await api<{ username: string }>('/me'); username.value = user.username
+    const [, active] = await Promise.all([loadLibrary(), api<Game | null>('/games/active')])
+    game.value = active
+  } catch (cause) {
+    if (!(cause instanceof ApiError && cause.status === 401)) showError(cause)
+  } finally { loading.value = false }
+}
+async function login() {
+  await perform(async () => {
+    const user = await api<{ username: string }>('/login', 'POST', credentials.value)
+    username.value = user.username; credentials.value.password = ''; await loadLibrary()
+    game.value = await api<Game | null>('/games/active')
+  })
+}
+async function logout() {
+  await perform(async () => { await api('/logout', 'POST'); username.value = ''; game.value = null; view.value = 'library' })
+}
+function newSource() {
+  return JSON.stringify({ title: '', categories: [{ title: '', questions: points.map(() => ({ question: '', answer: '', link: null })) }] }, null, 2)
+}
+function editQuiz(template?: Template) {
+  editId.value = template?.id ?? null; source.value = template?.source ?? newSource()
+  validity.value = template?.valid ?? null; error.value = ''; editing.value = true
+}
+watch(source, () => { validity.value = null })
+async function validate() { await perform(async () => { validity.value = (await api<{ valid: boolean }>('/templates/validate', 'POST', { source: source.value })).valid }) }
+function format() { try { source.value = JSON.stringify(JSON.parse(source.value), null, 2) } catch { validity.value = false } }
+async function save() {
+  await perform(async () => {
+    await api(editId.value ? `/templates/${editId.value}` : '/templates', editId.value ? 'PUT' : 'POST', { source: source.value })
+    editing.value = false; await loadLibrary(); flash(t('saved'))
+  })
+}
+function prepare(template: Template) {
+  error.value = ''
+  if (game.value && !game.value.finished) { view.value = 'game'; return }
+  setup.value = template; teams.value = [0, 1].map(i => ({ name: t('teamNumber', { number: i + 1 }), color: colors[i] }))
+}
+async function start() {
+  await perform(async () => {
+    game.value = await api<Game>('/games', 'POST', { template_id: setup.value!.id, teams: teams.value })
+    setup.value = null; view.value = 'game'
+  })
+}
+async function act(action: string, cell?: Cell) {
+  if (!game.value) return
+  await perform(async () => {
+    const current = game.value!
+    try { game.value = await api<Game>(`/games/${current.id}/actions`, 'POST', { action, cell, round_id: current.round_id }) }
+    catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'stale_round') game.value = await api<Game | null>('/games/active')
+      throw cause
+    }
+  })
+}
+async function confirmAction() {
+  const item = confirmation.value; if (!item) return
+  await perform(async () => {
+    if (item.kind === 'delete') { await api(`/templates/${item.id}`, 'DELETE'); await loadLibrary() }
+    else { await api(`/games/${item.id}`, 'DELETE'); game.value = null; view.value = 'library' }
+    confirmation.value = null
+  })
+}
+async function showQr(team: Team) {
+  const url = `${location.origin}/buzzer/${team.token}`
+  qr.value = { team, url, image: await QRCode.toDataURL(url, { width: 320, margin: 3, errorCorrectionLevel: 'M' }) }
+  copied.value = false
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(qr.value!.url); copied.value = true }
+  catch { flash(qr.value!.url) }
+}
+async function buzz() {
+  await perform(async () => {
+    try {
+      const result = await api<{ accepted: boolean }>(`/buzzer/${buzzerToken}`, 'POST')
+      buzzerFeedback.value = t(result.accepted ? 'buzzAccepted' : 'buzzIgnored')
+      if (result.accepted && 'vibrate' in navigator) navigator.vibrate(100)
+    } catch (cause) {
+      if (cause instanceof ApiError && [400, 404].includes(cause.status)) buzzerExists.value = false
+      else throw cause
+    }
+  })
+}
+async function fullscreen() {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() }
+  catch { /* Fullscreen is optional on devices without support. */ }
+}
+function templateStats(template: Template) {
+  try { const quiz: Quiz = JSON.parse(template.source); return { categories: quiz.categories?.length ?? 0,
+    questions: quiz.categories?.reduce((sum, item) => sum + (item.questions?.length ?? 0), 0) ?? 0 } }
+  catch { return { categories: 0, questions: 0 } }
+}
+
+watch(() => [game.value?.id, game.value?.round_id, game.value?.phase, view.value, username.value], (_, __, cleanup) => {
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout>
+  cleanup(() => { stopped = true; clearTimeout(timer) })
+  const g = game.value
+  if (!g || g.finished || view.value !== 'game' || !username.value || !['open', 'buzzed', 'judged'].includes(g.phase)) return
+  async function poll() {
+    const version = epoch
+    if (busy.value) { timer = setTimeout(poll, 1000); return }
+    try {
+      const state = await api<BuzzerState>(`/games/${g!.id}/buzzer-state`)
+      if (stopped || version !== epoch) return
+      pollError.value = false
+      if (state.revision !== game.value?.revision) {
+        const fresh = await api<Game | null>('/games/active')
+        if (!stopped && version === epoch && (!fresh || fresh.revision >= game.value!.revision)) game.value = fresh
+      }
+    } catch (cause) {
+      if (!stopped && version === epoch) {
+        pollError.value = true
+        if (cause instanceof ApiError && cause.status === 401) showError(cause)
+        if (cause instanceof ApiError && cause.status === 404) { game.value = null; view.value = 'library' }
+      }
+    } finally { if (!stopped) timer = setTimeout(poll, 1000) }
+  }
+  timer = setTimeout(poll, 1000)
+}, { immediate: true })
+
+onMounted(async () => {
+  if (isBuzzer) {
+    try { if (buzzerToken) { await api(`/buzzer/${buzzerToken}`); buzzerExists.value = true } }
+    catch (cause) { if (!(cause instanceof ApiError && [400, 404].includes(cause.status))) showError(cause) }
+    finally { loading.value = false }
+  } else { await loadSession() }
+})
+onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
+</script>
+
+<template>
+  <div v-if="loading" class="loading-screen"><Clapperboard :size="36" /><LoaderCircle class="spin" :size="24" /><span>{{ t('loading') }}</span></div>
+
+  <main v-else-if="isBuzzer" class="buzzer-page">
+    <button class="icon-button theme-floating" :aria-label="t('theme')" @click="toggleTheme"><Sun v-if="theme === 'dark'" /><Moon v-else /></button>
+    <p v-if="!buzzerExists && !error" class="missing-team">{{ t('teamMissing') }}</p>
+    <template v-else-if="buzzerExists">
+      <Clapperboard class="buzzer-brand" :size="32" />
+      <button class="big-buzzer" :disabled="busy" @click="buzz">{{ t('buzzer') }}</button>
+      <p class="buzzer-feedback" role="status">{{ buzzerFeedback }}</p>
+    </template>
+    <div v-if="error" class="error-banner" role="alert">{{ error }}<button @click="reloadPage">{{ t('retry') }}</button></div>
+  </main>
+
+  <div v-else-if="!username" class="login-page">
+    <button class="icon-button theme-floating" :aria-label="t('theme')" @click="toggleTheme"><Sun v-if="theme === 'dark'" /><Moon v-else /></button>
+    <div class="login-art"><div class="film-orbit orbit-one"></div><div class="film-orbit orbit-two"></div><div class="login-brand"><span class="brand-mark"><Clapperboard /></span>{{ t('app') }}<span class="brand-dot">.</span></div><div class="login-art-copy"><span class="eyebrow">{{ t('tagline') }}</span><h1>{{ t('heroTitle') }}<br /><em>{{ t('heroTitleAccent') }}</em></h1><p>{{ t('footer') }}</p></div><div class="art-ticket"><Film :size="36" /><span>100 · 200 · 300 · 400</span><Clapperboard :size="36" /></div></div>
+    <div class="login-panel"><form class="login-form" @submit.prevent="login"><span class="eyebrow">{{ t('app') }}</span><h2>{{ t('loginTitle') }}</h2><p class="muted">{{ t('loginText') }}</p>
+      <label>{{ t('username') }}<input v-model="credentials.username" name="username" autocomplete="username" required autofocus /></label>
+      <label>{{ t('password') }}<input v-model="credentials.password" name="password" type="password" autocomplete="current-password" required /></label>
+      <div v-if="error" class="error-banner" role="alert">{{ error }}</div>
+      <button class="button primary login-submit" :disabled="busy"><LoaderCircle v-if="busy" class="spin" :size="18" />{{ t('login') }}<ArrowRight :size="18" /></button>
+    </form></div>
+  </div>
+
+  <div v-else class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" @click.prevent="view = 'library'"><span class="brand-mark"><Clapperboard :size="23" /></span>{{ t('app') }}<span class="brand-dot">.</span></a>
+      <div class="sidebar-group-label">{{ t('moderator') }}</div>
+      <nav><button :class="['nav-item', { selected: view === 'library' }]" @click="view = 'library'"><Library :size="19" />{{ t('library') }}<span class="nav-count">{{ templates.length }}</span></button><button :class="['nav-item', { selected: view === 'game' }]" :disabled="!game" @click="view = 'game'"><Play :size="18" />{{ t('game') }}<span v-if="game && !game.finished" class="live-dot"></span></button></nav>
+      <div class="sidebar-bottom"><div class="sidebar-note"><Film :size="22" /><p>{{ t('heroBadge') }}</p><span>{{ t('footer') }}</span></div><button class="theme-button" @click="toggleTheme"><Sun v-if="theme === 'dark'" :size="18" /><Moon v-else :size="18" />{{ t(theme === 'dark' ? 'themeLight' : 'themeDark') }}</button><div class="profile"><span class="avatar">{{ username.slice(0, 1).toUpperCase() }}</span><span><strong>{{ username }}</strong><small>{{ t('moderator') }}</small></span><button class="icon-button" :aria-label="t('logout')" :disabled="busy" @click="logout"><LogOut :size="17" /></button></div></div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar"><div><span class="breadcrumb">{{ t('app') }}</span><span class="breadcrumb-slash">/</span><strong>{{ t(view === 'library' ? 'library' : 'game') }}</strong></div><div class="topbar-actions"><span class="topbar-caption">{{ t('tagline') }}</span><button v-if="view === 'library'" class="button primary compact" @click="editQuiz()"><Plus :size="17" />{{ t('newQuiz') }}</button><button v-else class="icon-button" :aria-label="t('fullscreen')" @click="fullscreen"><Maximize :size="19" /></button><button class="icon-button mobile-theme" :aria-label="t('theme')" @click="toggleTheme"><Sun v-if="theme === 'dark'" :size="19" /><Moon v-else :size="19" /></button></div></header>
+      <nav class="mobile-navigation" :aria-label="t('moderator')">
+        <button :class="{ selected: view === 'library' }" @click="view = 'library'"><Library :size="16" />{{ t('library') }}</button>
+        <button :class="{ selected: view === 'game' }" :disabled="!game" @click="view = 'game'"><Play :size="15" />{{ t('game') }}</button>
+        <button :aria-label="t('logout')" :disabled="busy" @click="logout"><LogOut :size="16" /></button>
+      </nav>
+      <div v-if="error" class="error-banner global-error" role="alert">{{ error }}<button class="icon-button" :aria-label="t('close')" @click="error = ''"><X :size="16" /></button></div>
+      <div v-if="notice" class="toast" role="status"><Check :size="17" />{{ notice }}</div>
+
+      <main v-if="view === 'library'" class="library-page">
+        <section class="hero"><div class="hero-copy"><span class="eyebrow"><span class="small-line"></span>{{ t('heroEyebrow') }}</span><h1>{{ t('heroTitle') }}<br /><em>{{ t('heroTitleAccent') }}</em></h1><p>{{ t('heroText') }}</p><div class="hero-note"><span class="tiny-star">✦</span>{{ t('heroBadge') }}</div></div><div class="hero-art" aria-hidden="true"><div class="art-ring"></div><div class="ticket ticket-back"><span>FILMQUIZ</span><Film :size="58" /></div><div class="ticket ticket-front"><div class="ticket-top">FILMQUIZ<span>{{ t('ticketAccess') }}</span></div><Clapperboard :size="70" :stroke-width="1.3" /><div class="ticket-rule"></div><span class="ticket-title">{{ t('ticketTitle') }}</span><div class="ticket-bottom"><span>100 / 200 / 300 / 400</span><span>✦</span></div></div><span class="art-spark spark-one">✦</span><span class="art-spark spark-two">+</span></div></section>
+
+        <section v-if="game && !game.finished" class="resume-banner"><span class="resume-icon"><Play :size="20" fill="currentColor" /></span><div><h3>{{ t('resumeTitle') }}</h3><p>{{ game.quiz.title }} · {{ t('progress', { done: doneCount, total: game.done.flat().length }) }}</p></div><button class="button secondary" @click="view = 'game'">{{ t('resume') }}<ArrowRight :size="17" /></button></section>
+
+        <section class="quiz-library"><div class="section-heading"><div><h2>{{ t('yourQuizzes') }}<span class="count-pill">{{ templates.length }}</span></h2><p>{{ t('librarySubtitle') }}</p></div><span class="section-caption">{{ t('quizCount', { count: templates.length }) }}</span></div>
+          <div class="quiz-grid"><article v-for="(quiz, index) in templates" :key="quiz.id" class="quiz-card"><div :class="['quiz-cover', `cover-${index % 4}`]"><div class="cover-grain"></div><span class="cover-label">{{ t('coverCollection') }}</span><div class="cover-symbol"><Film v-if="index % 2" :size="62" :stroke-width="1" /><Clapperboard v-else :size="62" :stroke-width="1" /></div><span class="cover-number">{{ String(index + 1).padStart(2, '0') }}</span><span :class="['status-badge', { draft: !quiz.valid }]"><span></span>{{ t(quiz.valid ? 'quizReady' : 'quizDraft') }}</span></div><div class="quiz-card-content"><h3>{{ quiz.title || t('quizDraft') }}</h3><div class="quiz-meta"><span><Library :size="14" />{{ templateStats(quiz).categories }} {{ t('categories') }}</span><span><Circle :size="5" fill="currentColor" />{{ templateStats(quiz).questions }} {{ t('questions') }}</span></div><div class="card-divider"></div><div class="card-actions"><button class="button card-play" :disabled="!quiz.valid || busy" @click="prepare(quiz)"><Play :size="16" fill="currentColor" />{{ t('start') }}</button><button class="icon-button" :aria-label="`${t('edit')}: ${quiz.title}`" @click="editQuiz(quiz)"><PencilLine :size="17" /></button><button class="icon-button delete-button" :aria-label="`${t('delete')}: ${quiz.title}`" @click="confirmation = { kind: 'delete', id: quiz.id }"><Trash2 :size="17" /></button></div></div></article>
+          <button class="new-quiz-card" @click="editQuiz()"><span class="new-quiz-icon"><Plus :size="28" :stroke-width="1.5" /></span><h3>{{ t('newCardTitle') }}</h3><p>{{ t('newCardText') }}</p><span class="new-quiz-link">{{ t('create') }}<ArrowRight :size="16" /></span></button></div>
+        </section><footer class="page-footer"><span>© {{ new Date().getFullYear() }} {{ t('app') }}</span><span>{{ t('footer') }}<span class="footer-star">✦</span></span></footer>
+      </main>
+
+      <main v-else-if="game?.finished" class="results-page"><span class="result-trophy"><Trophy :size="44" :stroke-width="1.3" /></span><span class="eyebrow">{{ t('finishEyebrow') }}</span><h1>{{ t('finishTitle') }}</h1><p class="muted">{{ t('finishText') }}</p><div class="results-list"><div v-for="team in ranked" :key="team.id" class="result-row"><span class="rank-number">{{ String(team.rank).padStart(2, '0') }}</span><div class="result-team"><div><strong>{{ team.name }}</strong><span>{{ team.score }} {{ t('points') }}</span></div><div class="result-track"><span class="result-zero" :style="{ left: `${team.zero}%` }"></span><span class="result-bar" :style="{ width: `${team.width}%`, left: `${team.left}%`, background: team.color }"></span></div></div></div></div><button class="button primary" @click="game = null; view = 'library'"><ArrowLeft :size="17" />{{ t('finishBack') }}</button></main>
+
+      <main v-else-if="game" class="game-page"><div class="board-heading"><div><span class="eyebrow">{{ t('boardEyebrow') }}</span><h1>{{ game.quiz.title }}</h1><p>{{ t('boardHint') }}</p></div><div class="board-controls"><span class="progress-pill">{{ t('progress', { done: doneCount, total: game.done.flat().length }) }}</span><button class="icon-button delete-button" :aria-label="t('abort')" @click="confirmation = { kind: 'abort', id: game.id }"><X :size="20" /></button></div></div>
+        <div class="board-scroll"><div class="question-board" :style="{ '--columns': game.quiz.categories.length }"><div v-for="(category, c) in game.quiz.categories" :key="c" class="board-column"><div class="category-heading"><span>{{ String(c + 1).padStart(2, '0') }}</span><h2>{{ category.title }}</h2></div><button v-for="(point, level) in points" :key="point" :class="['question-tile', { done: game.done[c][level] }]" :disabled="game.done[c][level] || busy" :aria-label="`${category.title}, ${point} ${t('points')}${game.done[c][level] ? ', ' + t('completed') : ''}`" @click="act('open', { category: c, level })"><Check v-if="game.done[c][level]" :size="26" /><template v-else><span>{{ point }}</span><small>{{ t('points') }}</small></template></button></div></div></div>
+        <section class="score-section"><div class="score-heading"><span class="eyebrow">{{ t('teamsLabel') }}</span><p><QrCode :size="15" />{{ t('teamHint') }}</p></div><div class="score-grid"><button v-for="team in game.teams" :key="team.id" class="team-card" :style="{ '--team-color': team.color }" @click="showQr(team)"><span class="team-dot"></span><span class="team-card-name">{{ team.name }}</span><QrCode class="team-qr-icon" :size="18" /><strong>{{ team.score }}<small>{{ t('points') }}</small></strong></button></div></section>
+      </main>
+    </div>
+
+    <Modal v-if="editing" :label="t(editId ? 'editorTitle' : 'editorNew')" wide @close="editing = false"><div class="modal-heading"><div><span class="eyebrow">{{ t('library') }}</span><h2>{{ t(editId ? 'editorTitle' : 'editorNew') }}</h2></div><button class="icon-button" :aria-label="t('close')" @click="editing = false"><X :size="20" /></button></div><p class="muted modal-intro">{{ t('editorText') }}</p><div class="editor-toolbar"><label for="quiz-json">{{ t('jsonLabel') }}</label><span v-if="validity !== null" :class="['validation', { invalid: !validity }]"><Check v-if="validity" :size="15" /><X v-else :size="15" />{{ t(validity ? 'valid' : 'invalid') }}</span></div><textarea id="quiz-json" v-model="source" class="json-editor" spellcheck="false" autocomplete="off"></textarea><div v-if="error" class="error-banner" role="alert">{{ error }}</div><div class="modal-actions"><div class="button-group"><button class="button ghost" @click="format">{{ t('format') }}</button><button class="button secondary" :disabled="busy" @click="validate">{{ t('validate') }}</button></div><button class="button primary" :disabled="busy" @click="save"><Check :size="17" />{{ t('save') }}</button></div></Modal>
+
+    <Modal v-if="setup" :label="t('setupTitle')" @close="setup = null"><div class="modal-heading"><div><span class="eyebrow">{{ setup.title }}</span><h2>{{ t('setupTitle') }}</h2></div><button class="icon-button" :aria-label="t('close')" @click="setup = null"><X :size="20" /></button></div><p class="muted modal-intro">{{ t('setupText') }}</p><form @submit.prevent="start"><div class="team-inputs"><div v-for="(team, i) in teams" :key="i" class="team-input-row"><input v-model="team.color" class="color-input" type="color" :aria-label="`${t('teamColor')} ${i + 1}`" /><input v-model="team.name" :aria-label="`${t('teamName')} ${i + 1}`" :placeholder="t('teamNumber', { number: i + 1 })" /><button type="button" class="icon-button" :disabled="teams.length === 1" :aria-label="t('removeTeam')" @click="teams.splice(i, 1)"><X :size="18" /></button></div></div><button type="button" class="add-team" :disabled="teams.length >= 5" @click="teams.push({ name: t('teamNumber', { number: teams.length + 1 }), color: colors[teams.length] })"><Plus :size="17" />{{ t('addTeam') }}</button><div v-if="error" class="error-banner" role="alert">{{ error }}</div><div class="modal-actions"><button type="button" class="button ghost" @click="setup = null">{{ t('back') }}</button><button class="button primary" :disabled="busy"><Play :size="17" fill="currentColor" />{{ t('letsPlay') }}</button></div></form></Modal>
+
+    <Modal v-if="game?.active && view === 'game'" :label="t('question')" :dismissible="false" wide><div class="question-modal"><div class="question-topline"><span class="eyebrow">{{ game.quiz.categories[game.active.category].title }}</span><span class="question-value">{{ points[game.active.level] }} {{ t('points') }}</span></div><div class="question-copy"><span class="question-label">{{ t(game.phase === 'revealed' ? 'answer' : 'question') }}</span><h2>{{ activeQuestion?.question }}</h2><template v-if="game.phase === 'revealed'"><div class="answer-box">{{ activeQuestion?.answer }}</div><a v-if="activeQuestion?.link" :href="activeQuestion.link" class="proof-link" target="_blank" rel="noopener noreferrer">{{ t('proof') }}<ExternalLink :size="16" /></a></template><div v-else-if="game.phase === 'buzzed' && winner" class="winner-panel" :style="{ '--team-color': winner.color }"><span class="winner-dot"></span><h3>{{ t('buzzed', { team: winner.name }) }}</h3><p>{{ t('buzzedHint') }}</p><div class="judgement-buttons"><button class="button correct-button" :disabled="busy" @click="act('correct')"><Check :size="20" />{{ t('correct') }}<small>+{{ points[game.active.level] }}</small></button><button class="button wrong-button" :disabled="busy" @click="act('wrong')"><X :size="20" />{{ t('wrong') }}<small>−{{ points[game.active.level] }}</small></button></div></div><div v-else class="buzzer-status"><span :class="['status-light', { paused: game.phase === 'judged' }]"></span>{{ t(game.phase === 'judged' ? 'judged' : 'waiting') }}</div></div><p v-if="pollError" class="poll-error" role="status">{{ t('pollError') }}</p><div v-if="error" class="error-banner" role="alert">{{ error }}</div><div class="question-actions"><template v-if="game.phase === 'revealed'"><button class="button primary" :disabled="busy" @click="act('next')">{{ t('next') }}<ArrowRight :size="17" /></button></template><template v-else><button class="button ghost" :disabled="busy" @click="act('close')">{{ t('closeLater') }}</button><div class="button-group"><button class="button secondary" :disabled="busy" @click="act('discard')">{{ t('discard') }}</button><button class="button primary" :disabled="busy" @click="act('rebuzz')"><RotateCcw :size="17" />{{ t('rebuzz') }}</button></div></template></div></div></Modal>
+
+    <Modal v-if="qr" :label="qr.team.name" @close="qr = null"><div class="modal-heading"><div><span class="eyebrow">{{ qr.team.name }}</span><h2>{{ t('qrTitle') }}</h2></div><button class="icon-button" :aria-label="t('close')" @click="qr = null"><X :size="20" /></button></div><p class="muted modal-intro">{{ t('qrText') }}</p><div class="qr-image"><img :src="qr.image" :alt="`${t('qrTitle')} ${qr.team.name}`" width="320" height="320" /></div><div class="modal-actions qr-actions"><button class="button secondary" @click="copyLink"><Copy :size="16" />{{ t(copied ? 'copied' : 'copyLink') }}</button><a :href="qr.url" target="_blank" rel="noopener" class="icon-button" :aria-label="t('buzzer')"><ExternalLink :size="18" /></a></div></Modal>
+
+    <Modal v-if="confirmation" :label="t(confirmation.kind === 'delete' ? 'deleteTitle' : 'abortTitle')" @close="confirmation = null"><div class="modal-heading"><h2>{{ t(confirmation.kind === 'delete' ? 'deleteTitle' : 'abortTitle') }}</h2><button class="icon-button" :aria-label="t('close')" @click="confirmation = null"><X :size="20" /></button></div><p class="muted modal-intro">{{ t(confirmation.kind === 'delete' ? 'deleteText' : 'abortText') }}</p><div v-if="error" class="error-banner" role="alert">{{ error }}</div><div class="modal-actions"><button class="button ghost" @click="confirmation = null">{{ t('cancel') }}</button><button class="button danger" :disabled="busy" @click="confirmAction">{{ t(confirmation.kind === 'delete' ? 'delete' : 'abort') }}</button></div></Modal>
+  </div>
+</template>

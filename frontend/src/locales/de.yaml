@@ -1,0 +1,126 @@
+app: Filmquiz
+tagline: GROSSE LEINWAND. GROSSES WISSEN.
+library: Quizbibliothek
+game: Aktives Spiel
+librarySubtitle: Deine Geschichten. Eure Spielabende.
+live: LIVE
+newQuiz: Neues Quiz
+heroEyebrow: DER NÄCHSTE FILMABEND WARTET
+heroTitle: Vorhang auf.
+heroTitleAccent: Für euer Filmwissen.
+heroText: Von unvergesslichen Klassikern bis zu kleinen Filmgeheimnissen. Wähle ein Quiz, versammle deine Teams und lass die Köpfe rauchen.
+heroBadge: Licht aus. Quiz an.
+ticketAccess: FÜR ALLE
+ticketTitle: "FILM\nAB!"
+coverCollection: DIE FILMQUIZ-SAMMLUNG
+yourQuizzes: Deine Quizze
+quizCount: "{count} Quizvorlagen"
+categories: Kategorien
+questions: Fragen
+points: Punkte
+quizReady: Bereit für die Leinwand
+quizDraft: Entwurf
+start: Spiel vorbereiten
+edit: Bearbeiten
+delete: Löschen
+newCardTitle: Deine nächste Quizidee
+newCardText: Filmklassiker, Lieblingsregisseure oder ganz großes Popcornkino?
+create: Quiz erstellen
+empty: Noch keine Quizze vorhanden.
+loginTitle: Ein guter Abend beginnt hier.
+loginText: Melde dich an und mach aus Filmwissen einen gemeinsamen Spielabend.
+username: Benutzername
+password: Passwort
+login: Anmelden
+logout: Abmelden
+theme: Farbschema wechseln
+themeLight: Heller Modus
+themeDark: Dunkler Modus
+moderator: Moderation
+footer: Für die Liebe zum Film.
+editorTitle: Quiz bearbeiten
+editorNew: Neues Quiz erstellen
+editorText: Eine gute Frage ist der Anfang einer guten Runde.
+jsonLabel: Quizvorlage · JSON
+valid: quiz ok
+invalid: quiz fehlerhaft
+validate: Prüfen
+format: Formatieren
+save: Speichern
+cancel: Abbrechen
+saved: Quiz gespeichert.
+deleteTitle: Quizvorlage löschen?
+deleteText: Die Vorlage wird gelöscht. Bereits gestartete Spiele bleiben erhalten.
+setupTitle: Wer spielt heute mit?
+setupText: Ein bis fünf Teams. Namen und Farben könnt ihr bis zum Spielstart ändern.
+teamName: Teamname
+teamColor: Teamfarbe
+teamNumber: "Team {number}"
+addTeam: Team hinzufügen
+removeTeam: Team entfernen
+letsPlay: Licht aus, los geht’s
+back: Zurück
+resumeTitle: Euer Filmabend geht weiter.
+resumeText: Dein aktives Spiel wartet mit allen Fragen und Punkteständen auf dich.
+resume: Spiel fortsetzen
+abort: Spiel abbrechen
+abortTitle: Filmabend abbrechen?
+abortText: Der Spielstand wird gelöscht und alle Buzzerlinks werden ungültig.
+boardEyebrow: DIE LEINWAND GEHÖRT EUCH
+boardHint: Wählt eine Kategorie und einen Punktwert.
+progress: "{done} von {total} Fragen gespielt"
+teamsLabel: EURE TEAMS
+teamHint: Team anklicken, QR-Code scannen, mitbuzzern.
+completed: Gespielt
+question: FRAGE
+answer: DIE AUFLÖSUNG
+waiting: Buzzer sind freigegeben
+judged: Antwort bewertet · erneut freigeben oder auflösen
+buzzed: "{team} war zuerst!"
+buzzedHint: Bühne frei für eure Antwort.
+correct: Korrekt
+wrong: Falsch
+rebuzz: Neu buzzern
+discard: Frage unbeantwortet
+closeLater: Für später schließen
+next: Weiter zur Fragetafel
+proof: Nachweis ansehen
+qrTitle: Bereit zum Buzzern?
+qrText: Mit dem Handy scannen. Alle im Team können denselben Code nutzen.
+copyLink: Link kopieren
+copied: Link kopiert
+close: Schließen
+buzzer: BUZZ!
+teamMissing: Team existiert nicht.
+buzzAccepted: Gebuzzert!
+buzzIgnored: Buzzern ist gerade nicht freigegeben.
+buzzRetry: Erneut bereit
+finishEyebrow: DAS WAR GROSSES KINO
+finishTitle: Applaus für euer Filmwissen.
+finishText: Die letzte Klappe ist gefallen. Hier ist euer Ergebnis.
+rank: Platz
+finishBack: Zur Quizbibliothek
+loading: Einen Moment …
+retry: Erneut versuchen
+pollError: Verbindung unterbrochen. Wir versuchen es erneut.
+fullscreen: Vollbild umschalten
+notFound: Diese Seite wurde nicht gefunden.
+error_server_error: Die Anfrage konnte nicht verarbeitet werden. Bitte erneut versuchen.
+error_network: Der Server ist gerade nicht erreichbar.
+error_unauthorized: Bitte melde dich erneut an.
+error_invalid_login: Benutzername oder Passwort sind nicht korrekt.
+error_invalid_quiz: Die Quizvorlage ist fehlerhaft und kann nicht gestartet werden.
+error_invalid_teams: Bitte ein bis fünf Teams anlegen.
+error_active_game_exists: Du hast bereits ein aktives Spiel. Setze es fort oder brich es ab.
+error_stale_round: Die Buzzerrunde hat sich geändert. Die Ansicht wurde aktualisiert.
+error_game_missing: Dieses Spiel existiert nicht mehr.
+error_team_missing: Team existiert nicht.
+error_template_missing: Die Quizvorlage existiert nicht mehr.
+error_invalid_cell: Diese Frage kann nicht geöffnet werden.
+error_question_open: Es ist bereits eine Frage geöffnet.
+error_no_question: Es ist keine passende Frage geöffnet.
+error_no_buzzer: Es liegt keine unbewertete Buzzereingabe vor.
+error_already_done: Diese Frage ist bereits abgeschlossen.
+error_no_answer: Es liegt keine Auflösung vor.
+error_invalid_action: Diese Aktion ist nicht möglich.
+error_not_found: Dieser Endpunkt existiert nicht.

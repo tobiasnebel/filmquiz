@@ -1,0 +1,35 @@
+use sea_orm_migration::prelude::*;
+
+pub struct Migrator;
+
+#[async_trait::async_trait]
+impl MigratorTrait for Migrator {
+    fn migrations() -> Vec<Box<dyn MigrationTrait>> {
+        // Explicit and ordered. New versions are registered here, never discovered.
+        vec![Box::new(V01)]
+    }
+}
+
+struct V01;
+impl MigrationName for V01 {
+    fn name(&self) -> &str {
+        "v01-initial-table-structure"
+    }
+}
+#[async_trait::async_trait]
+impl MigrationTrait for V01 {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared(include_str!(
+                "../migrations/v01-initial-table-structure.sql"
+            ))
+            .await?;
+        Ok(())
+    }
+    async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+        Err(DbErr::Custom(
+            "Forward-only migration; restore a backup to roll back".into(),
+        ))
+    }
+}
