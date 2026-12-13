@@ -35,6 +35,7 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
         .insert(db)
         .await?;
         if template::Entity::find().count(db).await? == 0 {
+            // === 1) DEMO
             let source = include_str!("../examples/demo.json");
             template::ActiveModel {
                 id: Set(Uuid::new_v4()),
@@ -44,6 +45,84 @@ pub async fn initialize(db: &DatabaseConnection) -> anyhow::Result<()> {
             }
             .insert(db)
             .await?;
+            
+            // === 2) dirty-dancing-leicht.json
+            let source = include_str!("../examples/dirty-dancing-leicht.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+            
+            // === 3) dirty-dancing-schwer.json
+            let source = include_str!("../examples/dirty-dancing-schwer.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+
+            // === 4) dirty-dancing-ultimativ.json
+            let source = include_str!("../examples/dirty-dancing-ultimativ.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+
+            // === 5) dirty-dancing-ultimativ2.json
+            let source = include_str!("../examples/dirty-dancing-ultimativ2.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+
+            // === 6) walter-mitty.json
+            let source = include_str!("../examples/walter-mitty.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+
+            // === 7) hochzeit-r+d.json
+            let source = include_str!("../examples/hochzeit-r+d.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+            
+            // === 8) pulp-fiction.json
+            let source = include_str!("../examples/pulp-fiction.json");
+            template::ActiveModel {
+                id: Set(Uuid::new_v4()),
+                source: Set(source.into()),
+                content: Set(serde_json::from_str(source)?),
+                updated_at: Set(chrono::Utc::now()),
+            }
+            .insert(db)
+            .await?;
+            
         }
     }
     Ok(())

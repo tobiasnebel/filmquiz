@@ -1,0 +1,80 @@
+{
+  "title": "Das Hochzeitsquiz",
+  "categories": [
+    {
+      "title": "Kleidung",
+      "questions": [
+        {
+          "question": "Welchen Farbakzent haben Brautstrauß und Anstecknadel des Bräutigams?",
+          "answer": "Weiß"
+        },
+        {
+          "question": "Welche Farbe hatte das Kleid der Brautmutter?",
+          "answer": "Hellblau"
+        },
+        {
+          "question": "Welche Farbe hatte der Anzug des Brautvaters?",
+          "answer": "Weiß"
+        },
+        {
+          "question": "Welche Farbe hatte der Anzug des Trauzeugen?",
+          "answer": "Hellbraun"
+        },
+        {
+          "question": "Welche Farbe hatte Nadjas Kleid?",
+          "answer": "Hellblau"
+        }
+      ]
+    },
+    {
+      "title": "Zahlen",
+      "questions": [
+        {
+          "question": "Wie viele Kleinkinder waren im Trausaal anwesend?",
+          "answer": "2"
+        },
+        {
+          "question": "Wie viele Stühle standen während der Trauung in der ersten Reihe?",
+          "answer": "3"
+        },
+        {
+          "question": "Wie viele Anläufe brauchte die Braut, um Ja zu sagen?",
+          "answer": "2"
+        },
+        {
+          "question": "Wie viele Gäste nahmen an der Trauung teil?",
+          "answer": "19"
+        },
+        {
+          "question": "Wie oft küsste sich das Brautpaar im gesamten Film?",
+          "answer": "BITTE ERGÄNZEN"
+        }
+      ]
+    },
+    {
+      "title": "Rund um die Hochzeit",
+      "questions": [
+        {
+          "question": "Welche Aufgabe übernahm Nadja nach der Trauung?",
+          "answer": "Blumen streuen"
+        },
+        {
+          "question": "Welche Aufgabe erfüllte das Brautpaar vor der Feierlocation?",
+          "answer": "Sägen"
+        },
+        {
+          "question": "Wo befand sich das Standesamt?",
+          "answer": "Radebeul, Rosa-Luxemburg-Platz"
+        },
+        {
+          "question": "Aus wie vielen Stockwerken bestand die Hochzeitstorte?",
+          "answer": "2"
+        },
+        {
+          "question": "Wer filmte?",
+          "answer": "Danielas Bruder René"
+        }
+      ]
+    }
+  ]
+}
