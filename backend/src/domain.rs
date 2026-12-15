@@ -107,6 +107,8 @@ pub struct Action {
     pub action: String,
     pub round_id: Uuid,
     pub cell: Option<Cell>,
+    #[serde(default)]
+    pub team_id: Option<Uuid>,
 }
 
 impl Game {
@@ -166,6 +168,19 @@ impl Game {
             return Err("stale_round".into());
         }
         match action.action.as_str() {
+            "select_team" => {
+                let team_id = action.team_id.ok_or("team_missing")?;
+                if !self.teams.iter().any(|team| team.id == team_id) {
+                    return Err("team_missing".into());
+                }
+                // Uses the same first-claim rule as a phone buzzer. The game
+                // row is locked by the API, so concurrent selections cannot
+                // overwrite an already accepted team.
+                if !self.buzz(team_id) {
+                    return Err("buzzer_closed".into());
+                }
+                return Ok(());
+            }
             "open" => {
                 if self.active.is_some() {
                     return Err("question_open".into());
@@ -304,6 +319,7 @@ mod tests {
         g.apply(&Action {
             action: name.into(),
             round_id: g.round_id,
+            team_id: None,
             cell: Some(Cell {
                 category: 0,
                 level: 0,
@@ -331,6 +347,71 @@ mod tests {
         assert!(g.done[0][0]);
     }
     #[test]
+    fn moderator_selection_obeys_rounds_first_claim_and_normal_scoring() {
+        let mut game = Game::new(
+            fixture().quiz,
+            vec![
+                TeamInput {
+                    name: "Team A".into(),
+                    color: "#ffaa00".into(),
+                },
+                TeamInput {
+                    name: "Team B".into(),
+                    color: "#00aaff".into(),
+                },
+            ],
+        )
+        .unwrap();
+        let first = game.teams[0].id;
+        let second = game.teams[1].id;
+        let select = |round_id, team_id| Action {
+            action: "select_team".into(),
+            round_id,
+            cell: None,
+            team_id: Some(team_id),
+        };
+        assert_eq!(
+            game.apply(&select(game.round_id, first)),
+            Err("buzzer_closed".into())
+        );
+        action(&mut game, "open");
+        let original_round = game.round_id;
+        assert_eq!(
+            game.apply(&select(original_round, Uuid::new_v4())),
+            Err("team_missing".into())
+        );
+        game.apply(&select(original_round, second)).unwrap();
+        assert_eq!(game.phase, Phase::Buzzed);
+        assert_eq!(game.winner, Some(second));
+        assert!(game.teams.iter().all(|team| team.score == 0));
+        assert!(!game.buzz(first));
+        assert_eq!(
+            game.apply(&select(original_round, first)),
+            Err("buzzer_closed".into())
+        );
+        action(&mut game, "wrong");
+        assert_eq!(game.teams[1].score, -100);
+        assert_eq!(
+            game.apply(&select(original_round, first)),
+            Err("buzzer_closed".into())
+        );
+        action(&mut game, "rebuzz");
+        assert_eq!(
+            game.apply(&select(original_round, first)),
+            Err("stale_round".into())
+        );
+        assert!(game.buzz(second));
+        assert_eq!(
+            game.apply(&select(game.round_id, first)),
+            Err("buzzer_closed".into())
+        );
+        action(&mut game, "rebuzz");
+        game.apply(&select(game.round_id, first)).unwrap();
+        action(&mut game, "correct");
+        assert_eq!(game.teams[0].score, 100);
+        assert_eq!(game.teams[1].score, -100);
+    }
+    #[test]
     fn answers_stay_hidden_until_finalized_and_close_keeps_tile() {
         let mut g = fixture();
         action(&mut g, "open");
@@ -342,6 +423,7 @@ mod tests {
             g.apply(&Action {
                 action: "discard".into(),
                 round_id: stale,
+                team_id: None,
                 cell: None
             })
             .is_err()
@@ -382,6 +464,7 @@ mod tests {
         game.apply(&Action {
             action: "open".into(),
             round_id: game.round_id,
+            team_id: None,
             cell: Some(Cell {
                 category: 0,
                 level: 1,
@@ -410,6 +493,7 @@ mod tests {
         game.apply(&Action {
             action: "open".into(),
             round_id: game.round_id,
+            team_id: None,
             cell: Some(Cell {
                 category: 0,
                 level: 5,

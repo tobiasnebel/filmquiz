@@ -1,6 +1,6 @@
 # Anforderungen an die Filmquiz-Webanwendung
 
-Stand: 13.12.2026 · Status: Anpassungen nach dem ersten Praxistest abgestimmt; zusätzlicher Formular-Editor ergänzt (Abschnitt 9).
+Stand: 15.12.2026 · Status: Formular-Editor und ergänzende Moderationsfunktionen umgesetzt.
 
 Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden und der anschließenden Anpassungen. Abschnitt 9 beschreibt die Entscheidungen nach dem ersten Praxistest und den zusätzlich gewünschten Formular-Editor. Es bestehen dazu keine offenen fachlichen Rückfragen.
 
@@ -89,6 +89,9 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 | Für später schließen | Die Moderation schließt eine geöffnete Frage, ohne sie zu finalisieren. Sie bleibt für eine spätere Auswahl verfügbar. |
 
 - Es gibt keine teamspezifische Sperre nach einer falschen Antwort. Die Moderation entscheidet über die weitere Teilnahme und die erneute Freigabe.
+- Solange eine geöffnete Frage auf eine erste Buzzereingabe wartet, werden Buttons für alle Teams angezeigt. Die Moderation kann damit ein Team direkt auswählen und anschließend wie gewohnt korrekt oder falsch bewerten. Die Auswahl vergibt selbst keine Punkte und unterliegt derselben Buzzerrunde wie Handy-Buzzer; eine bereits angenommene Eingabe wird nicht überschrieben.
+- Nach einer falschen Antwort muss auch für die direkte Teamauswahl zuerst „Neu buzzern“ freigegeben werden.
+- „Für später schließen“ hat einen dezenten, dauerhaft sichtbaren Rahmen, damit die Aktion auch ohne Mouse-over als Button erkennbar ist.
 - „Falsch“ allein finalisiert eine Frage nicht. Nur „korrekt“ oder „Frage unbeantwortet“ beziehungsweise das endgültige Verwerfen schließen sie endgültig ab.
 - Jede durch die Moderation ausgelöste Bewertung addiert beziehungsweise subtrahiert den vollständigen Punktwert. Das gilt auch, wenn dasselbe Team dieselbe Frage mehrfach falsch beantwortet.
 - Auch bei einem Fehlbuzzern kann die Moderation erneut zum Buzzern freigeben, ohne zuvor eine Antwort als falsch zu bewerten.

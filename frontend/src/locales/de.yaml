@@ -108,6 +108,8 @@ cheatsheetMissing: Dieses Moderator-Cheatsheet existiert nicht mehr.
 question: FRAGE
 answer: DIE AUFLÖSUNG
 waiting: Buzzer sind freigegeben
+manualTeamLabel: Ohne Buzzer? Team direkt auswählen.
+selectTeam: "{team} auswählen"
 judged: Antwort bewertet · erneut freigeben oder auflösen
 buzzed: "{team} war zuerst!"
 buzzedHint: Bühne frei für eure Antwort.
@@ -156,6 +158,7 @@ error_invalid_cell: Diese Frage kann nicht geöffnet werden.
 error_question_open: Es ist bereits eine Frage geöffnet.
 error_no_question: Es ist keine passende Frage geöffnet.
 error_no_buzzer: Es liegt keine unbewertete Buzzereingabe vor.
+error_buzzer_closed: Die Buzzerrunde ist bereits geschlossen.
 error_already_done: Diese Frage ist bereits abgeschlossen.
 error_no_answer: Es liegt keine Auflösung vor.
 error_invalid_action: Diese Aktion ist nicht möglich.
