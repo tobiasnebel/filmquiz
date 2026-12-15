@@ -178,6 +178,13 @@ input { color: var(--text); background: var(--input); border: 1px solid var(--bo
 .question-tile.done.tile-unanswered { color: var(--muted); opacity: .6; }
 .warning-button { color: var(--accent); background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
 .warning-button:not(:disabled):hover { border-color: var(--accent); }
+.close-later-button { color: var(--muted); background: transparent; border-color: var(--border); }
+.close-later-button:not(:disabled):hover { color: var(--text); background: var(--raised); border-color: var(--muted); }
+.manual-team-selection { margin: 24px auto 0; max-width: 600px; }
+.manual-team-selection > p { font-size: 11px; color: var(--subtle); margin-bottom: 12px; }
+.manual-team-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+.manual-team-button { background: var(--raised); border-color: var(--border); color: var(--text); font-weight: 500; }
+.manual-team-button:not(:disabled):hover { border-color: var(--team-color); background: color-mix(in srgb, var(--team-color) 8%, var(--surface)); }
 .warning-icon { color: var(--accent); margin-right: 10px; vertical-align: middle; }
 .winner-headline { display: flex; align-items: center; justify-content: center; gap: 9px; }
 .winner-headline h3 { margin: 17px 0 8px; }

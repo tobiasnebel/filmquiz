@@ -165,12 +165,17 @@ async function start() {
     setup.value = null; view.value = 'game'
   })
 }
-async function act(action: string, cell?: Cell) {
+async function act(action: string, cell?: Cell, teamId?: string) {
   if (!game.value) return
   await perform(async () => {
     const current = game.value!
-    try { game.value = await api<Game>(`/games/${current.id}/actions`, 'POST', { action, cell, round_id: current.round_id }) }
+    try { game.value = await api<Game>(`/games/${current.id}/actions`, 'POST', { action, cell, team_id: teamId, round_id: current.round_id }) }
     catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'buzzer_closed') {
+        game.value = await api<Game | null>('/games/active')
+        if (!game.value) view.value = 'library'
+        return
+      }
       if (cause instanceof ApiError && cause.code === 'stale_round') game.value = await api<Game | null>('/games/active')
       throw cause
     }
@@ -429,13 +434,24 @@ onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
             </div>
           </div>
           <div v-else class="buzzer-status"><span :class="['status-light', { paused: game.phase === 'judged' }]"></span>{{ t(game.phase === 'judged' ? 'judged' : 'waiting') }}</div>
+          <section v-if="game.phase === 'open'" class="manual-team-selection" :aria-label="t('manualTeamLabel')">
+            <p>{{ t('manualTeamLabel') }}</p>
+            <div class="manual-team-buttons">
+              <button v-for="team in game.teams" :key="team.id" class="button manual-team-button"
+                :style="{ '--team-color': team.color }" :disabled="busy"
+                :aria-label="t('selectTeam', { team: team.name })"
+                @click="act('select_team', undefined, team.id)">
+                <span class="team-dot"></span>{{ team.name }}
+              </button>
+            </div>
+          </section>
         </div>
         <p v-if="pollError" class="poll-error" role="status">{{ t('pollError') }}</p>
         <div v-if="error" class="error-banner" role="alert">{{ error }}</div>
         <div class="question-actions">
           <button v-if="game.phase === 'revealed'" class="button primary" :disabled="busy" @click="act('next')">{{ t('next') }}<ArrowRight :size="17" /></button>
           <template v-else>
-            <button class="button ghost" :disabled="busy" @click="act('close')">{{ t('closeLater') }}</button>
+            <button class="button close-later-button" :disabled="busy" @click="act('close')">{{ t('closeLater') }}</button>
             <div class="button-group">
               <button class="button warning-button" :disabled="busy" @click="confirmDiscard"><TriangleAlert :size="17" />{{ t('discard') }}</button>
               <button class="button primary" :disabled="busy" @click="act('rebuzz')"><RotateCcw :size="17" />{{ t('rebuzz') }}</button>
