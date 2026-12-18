@@ -1,4 +1,5 @@
-export interface Question { question: string; answer: string; link?: string | null }
+export interface Question { question: string; answer: string; link?: string | null; hint_link?: string | null }
+export interface GameResult { id: string; finished_at: string; quiz_title: string; teams: { name: string; score: number }[] }
 export interface Quiz { title: string; categories: { title: string; questions: Question[] }[] }
 export interface Template { id: string; title: string; source: string; valid: boolean; updated_at: string }
 export interface TeamInput { name: string; color: string }

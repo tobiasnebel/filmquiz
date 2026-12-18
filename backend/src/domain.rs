@@ -22,6 +22,8 @@ pub struct Question {
     pub answer: String,
     #[serde(default)]
     pub link: Option<String>,
+    #[serde(default)]
+    pub hint_link: Option<String>,
 }
 
 pub fn parse_quiz(source: &str) -> Result<Quiz, String> {
@@ -41,7 +43,7 @@ pub fn parse_quiz(source: &str) -> Result<Quiz, String> {
             if question.question.trim().is_empty() || question.answer.trim().is_empty() {
                 return Err("invalid_quiz".into());
             }
-            if let Some(link) = &question.link {
+            for link in [&question.link, &question.hint_link].into_iter().flatten() {
                 if !link.is_empty()
                     && !(link.starts_with("https://") || link.starts_with("http://"))
                 {
@@ -304,6 +306,7 @@ mod tests {
                             question: "Frage".into(),
                             answer: "Antwort".into(),
                             link: Some("https://example.com".into()),
+                            hint_link: Some("https://example.com/hint".into()),
                         })
                         .collect(),
                 }],
@@ -326,6 +329,42 @@ mod tests {
             }),
         })
         .unwrap();
+    }
+    #[test]
+    fn optional_hints_are_validated_and_visible_before_the_answer() {
+        let mut quiz = serde_json::to_value(fixture().quiz).unwrap();
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(""),
+            serde_json::json!("https://example.com/hint"),
+            serde_json::json!("http://example.com/hint"),
+        ] {
+            quiz["categories"][0]["questions"][0]["hint_link"] = value;
+            assert!(parse_quiz(&quiz.to_string()).is_ok());
+        }
+        for value in [
+            serde_json::json!("javascript:alert(1)"),
+            serde_json::json!("/relative"),
+            serde_json::json!(["https://example.com"]),
+        ] {
+            quiz["categories"][0]["questions"][0]["hint_link"] = value;
+            assert!(parse_quiz(&quiz.to_string()).is_err());
+        }
+        quiz["categories"][0]["questions"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("hint_link");
+        assert!(parse_quiz(&quiz.to_string()).is_ok());
+        let mut game = fixture();
+        action(&mut game, "open");
+        let view = game.view();
+        let question = &view.quiz.categories[0].questions[0];
+        assert_eq!(
+            question.hint_link.as_deref(),
+            Some("https://example.com/hint")
+        );
+        assert!(question.answer.is_empty());
+        assert!(question.link.is_none());
     }
     #[test]
     fn first_buzz_wins_wrong_can_repeat_and_deductions_survive_discard() {

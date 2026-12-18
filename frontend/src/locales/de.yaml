@@ -1,6 +1,11 @@
 app: Filmquiz
 tagline: GROSSE LEINWAND. GROSSES WISSEN.
 library: Quizbibliothek
+history: Spielhistorie
+historyText: Deine abgeschlossenen Spiele, neueste zuerst.
+historyEmpty: Du hast noch keine abgeschlossenen Spiele.
+historyUnavailable: Die Spielhistorie konnte nicht geladen werden. Bitte versuche es erneut.
+refresh: Aktualisieren
 game: Aktives Spiel
 librarySubtitle: Deine Geschichten. Eure Spielabende.
 live: LIVE
@@ -54,6 +59,8 @@ newQuestion: Neue Frage
 questionText: Fragetext
 answerText: Antworttext
 proofLinkOptional: Nachweislink (optional)
+hintLinkOptional: Hinweislink (optional)
+hint: Hinweis ansehen
 formUnavailable: Der Entwurf kann noch nicht vollständig als Formular dargestellt werden. Bitte zuerst die JSON-Struktur korrigieren. Dein Quelltext bleibt erhalten.
 removeEditorContentTitle: Inhalte aus dem Entwurf entfernen?
 removeLevelsText: Beim Verringern der Stufen werden die darüberliegenden Fragen und Antworten in allen Kategorien entfernt. Bereits gespeicherte Vorlagen ändern sich erst beim Speichern.

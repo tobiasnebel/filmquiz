@@ -32,11 +32,11 @@ function question(c: number, q: number, key: keyof Question, event: Event) {
   const value = input(event)
   update(quiz => {
     const item = quiz.categories[c].questions[q]
-    if (key === 'link') item.link = value || null
+    if (key === 'link' || key === 'hint_link') item[key] = value || null
     else item[key] = value
   })
 }
-function hasContent(questions: Question[]) { return questions.some(item => item.question || item.answer || item.link) }
+function hasContent(questions: Question[]) { return questions.some(item => item.question || item.answer || item.link || item.hint_link) }
 function applyLevels(count: number) {
   update(quiz => {
     for (const category of quiz.categories) {
@@ -102,6 +102,7 @@ function format() {
             <label :for="`${id}-question-${c}-${q}`">{{ t('questionText') }}<textarea :id="`${id}-question-${c}-${q}`" :value="item.question" rows="3" @input="question(c, q, 'question', $event)"></textarea></label>
             <label :for="`${id}-answer-${c}-${q}`">{{ t('answerText') }}<textarea :id="`${id}-answer-${c}-${q}`" :value="item.answer" rows="2" @input="question(c, q, 'answer', $event)"></textarea></label>
             <label :for="`${id}-link-${c}-${q}`">{{ t('proofLinkOptional') }}<input :id="`${id}-link-${c}-${q}`" :value="item.link ?? ''" type="url" placeholder="https://…" @input="question(c, q, 'link', $event)" /></label>
+            <label :for="`${id}-hint-${c}-${q}`">{{ t('hintLinkOptional') }}<input :id="`${id}-hint-${c}-${q}`" :value="item.hint_link ?? ''" type="url" placeholder="https://…" @input="question(c, q, 'hint_link', $event)" /></label>
           </div>
         </details>
       </section>

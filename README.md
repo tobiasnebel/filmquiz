@@ -81,7 +81,7 @@ npm ci
 npm run build
 ```
 
-Für Browser-Prüfungen ohne Datenbankänderungen das Frontend starten und im Frontend-Verzeichnis `npm run test:e2e -- ui-safe.spec.ts` ausführen. Diese Tests fangen alle API-Aufrufe ab und prüfen unter anderem Formular/JSON-Abgleich, Bestätigungen, Kachelvorschau, Menü und öffentliche Seiten.
+Für Browser-Prüfungen ohne Datenbankänderungen das Frontend starten und im Frontend-Verzeichnis `npm run test:e2e -- ui-safe.spec.ts history-hints.spec.ts active-game.spec.ts manual-team.spec.ts` ausführen. Diese Tests fangen die API-Aufrufe ab und prüfen unter anderem Formular/JSON-Abgleich, Hinweislinks, Spielhistorie, Bestätigungen, Kachelvorschau, Menü und öffentliche Seiten.
 
 Die vollständigen Spieltests in `game.spec.ts` werden gegen eine dafür vorgesehene Testinstanz mit Backend und Frontend ausgeführt; sie legen Testquizze und Spiele an. `E2E_USERNAME` und `E2E_PASSWORD` können Testzugangsdaten vorgeben, sonst werden die lokalen Zugangsdaten aus `.env` gelesen. Unter Windows wird das vorhandene Microsoft Edge verwendet; auf anderen Plattformen zunächst `npx playwright install chromium` ausführen. Optional kann `PLAYWRIGHT_CHANNEL` einen anderen installierten Browser wählen. `E2E_BASE_URL` überschreibt die Standardadresse `http://localhost:5173`.
 

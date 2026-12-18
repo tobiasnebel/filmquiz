@@ -8,7 +8,7 @@ const sample = (categories = 1, levels = 4) => ({
   title: 'Filmwissen für alle',
   categories: Array.from({ length: categories }, (_, c) => ({
     title: `Kategorie ${c + 1}`,
-    questions: Array.from({ length: levels }, (_, q) => ({ question: `Frage ${c + 1}/${q + 1}?`, answer: `Antwort ${c + 1}/${q + 1}`, link: 'https://example.com/nachweis' })),
+    questions: Array.from({ length: levels }, (_, q) => ({ question: `Frage ${c + 1}/${q + 1}?`, answer: `Antwort ${c + 1}/${q + 1}`, link: 'https://example.com/nachweis', hint_link: null })),
   })),
 })
 
@@ -47,6 +47,7 @@ test('form generates JSON, both editors stay in sync and save one payload', asyn
   await category.getByLabel('Fragetext', { exact: true }).nth(0).fill('Eine Frage mit "Anführungszeichen"\nund Zeilenumbruch?')
   await category.getByLabel('Antworttext', { exact: true }).nth(0).fill('Die Antwort')
   await category.getByLabel('Nachweislink (optional)', { exact: true }).nth(0).fill('https://example.com/beweis')
+  await category.getByLabel('Hinweislink (optional)', { exact: true }).nth(0).fill('https://example.com/hinweis')
   await category.locator('summary').nth(1).click()
   await category.getByLabel('Fragetext', { exact: true }).nth(1).fill('Zweite Frage?')
   await category.getByLabel('Antworttext', { exact: true }).nth(1).fill('Zweite Antwort')
@@ -62,11 +63,12 @@ test('form generates JSON, both editors stay in sync and save one payload', asyn
   const generated = JSON.parse(await page.getByLabel('Quizvorlage · JSON').inputValue())
   expect(generated.title).toBe('Kino mit „Zitaten“')
   expect(generated.categories.map((item: { questions: unknown[] }) => item.questions.length)).toEqual([2, 2])
-  expect(generated.categories[0].questions[0]).toEqual({ question: 'Eine Frage mit "Anführungszeichen"\nund Zeilenumbruch?', answer: 'Die Antwort', link: 'https://example.com/beweis' })
+  expect(generated.categories[0].questions[0]).toEqual({ question: 'Eine Frage mit "Anführungszeichen"\nund Zeilenumbruch?', answer: 'Die Antwort', link: 'https://example.com/beweis', hint_link: 'https://example.com/hinweis' })
   generated.title = 'Im JSON geändert'
   await page.getByLabel('Quizvorlage · JSON').fill(JSON.stringify(generated))
   await page.getByRole('tab', { name: 'Formular', exact: true }).click()
   await expect(page.getByLabel('Quiztitel', { exact: true })).toHaveValue('Im JSON geändert')
+  await expect(page.getByLabel('Hinweislink (optional)', { exact: true }).first()).toHaveValue('https://example.com/hinweis')
   await page.screenshot({ path: resolve(artifacts, 'quiz-form-editor.png'), fullPage: true })
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)

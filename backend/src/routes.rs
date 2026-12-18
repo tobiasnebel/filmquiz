@@ -23,6 +23,7 @@ pub fn router(state: AppState, frontend_dir: &str) -> Router {
             axum::routing::put(api::update_template).delete(api::delete_template),
         )
         .route("/games/active", get(api::active_game))
+        .route("/games/history", get(api::game_history))
         .route("/games", post(api::start_game))
         .route("/games/{id}", axum::routing::delete(api::abort_game))
         .route("/games/{id}/actions", post(api::game_action))

@@ -17,7 +17,7 @@ use uuid::Uuid;
 use crate::{
     database,
     domain::{Action, Game, POINTS, TeamInput, parse_quiz},
-    entities::{game, moderator_link, session, team_link, template, user},
+    entities::{game, game_result, moderator_link, session, team_link, template, user},
 };
 
 #[derive(Clone)]
@@ -228,6 +228,27 @@ pub async fn active_game(
         database::active_game(&state.db, user.id)
             .await?
             .map(|g| g.view())
+    )))
+}
+
+pub async fn game_history(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> ApiResult<Json<Value>> {
+    let user = authenticated(&state, &headers).await?;
+    let rows = game_result::Entity::find()
+        .filter(game_result::Column::UserId.eq(user.id))
+        .order_by_desc(game_result::Column::FinishedAt)
+        .order_by_desc(game_result::Column::Id)
+        .all(&state.db)
+        .await?;
+    Ok(Json(json!(
+        rows.into_iter()
+            .map(|row| json!({
+                "id": row.id, "finished_at": row.finished_at,
+                "quiz_title": row.quiz_title, "teams": row.teams
+            }))
+            .collect::<Vec<_>>()
     )))
 }
 #[derive(Deserialize)]

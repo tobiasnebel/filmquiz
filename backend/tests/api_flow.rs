@@ -124,7 +124,7 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
     Migrator::up(&db, None).await.unwrap();
     assert_eq!(
         Migrator::get_applied_migrations(&db).await.unwrap().len(),
-        2
+        3
     );
     for name in ["alice", "bob"] {
         let hash = Argon2::default()
@@ -153,6 +153,15 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
     let alice = Client::builder().cookie_store(true).build().unwrap();
     let bob = Client::builder().cookie_store(true).build().unwrap();
     let public = Client::new();
+    assert_eq!(
+        public
+            .get(format!("{base}/api/games/history"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
     assert_eq!(
         public
             .get(format!("{base}/api/templates"))
@@ -196,6 +205,7 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
     );
     let mut quiz: Value = serde_json::from_str(include_str!("../examples/demo.json")).unwrap();
     quiz["categories"].as_array_mut().unwrap().truncate(1);
+    quiz["categories"][0]["questions"][0]["hint_link"] = json!("https://example.com/hint");
     let template = payload(
         alice
             .post(format!("{base}/api/templates"))
@@ -215,6 +225,21 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
     )
     .await;
     assert_eq!(g["quiz"]["categories"][0]["questions"][0]["answer"], "");
+    assert_eq!(
+        g["quiz"]["categories"][0]["questions"][0]["hint_link"],
+        "https://example.com/hint"
+    );
+    assert_eq!(
+        payload(
+            alice
+                .get(format!("{base}/api/games/history"))
+                .send()
+                .await
+                .unwrap()
+        )
+        .await,
+        json!([])
+    );
     assert_eq!(
         alice
             .post(format!("{base}/api/games"))
@@ -453,6 +478,69 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
         g = action(&alice, &base, &g, "next", level).await;
     }
     assert_eq!(g["finished"], true);
+    let history = payload(
+        alice
+            .get(format!("{base}/api/games/history"))
+            .send()
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(history.as_array().unwrap().len(), 1);
+    assert_eq!(history[0]["id"], g["id"]);
+    assert_eq!(
+        history[0]["quiz_title"], quiz["title"],
+        "history survives deletion of the template"
+    );
+    assert!(
+        chrono::DateTime::parse_from_rfc3339(history[0]["finished_at"].as_str().unwrap()).is_ok()
+    );
+    let expected_teams: Vec<Value> = g["teams"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|team| json!({"name":team["name"],"score":team["score"]}))
+        .collect();
+    assert_eq!(history[0]["teams"], json!(expected_teams));
+    assert!(history[0]["teams"][0].get("token").is_none());
+    assert_eq!(
+        payload(
+            bob.get(format!(
+                "{base}/api/games/history?user_id={}",
+                history[0]["id"].as_str().unwrap()
+            ))
+            .send()
+            .await
+            .unwrap()
+        )
+        .await,
+        json!([])
+    );
+    assert_eq!(
+        alice
+            .post(format!(
+                "{base}/api/games/{}/actions",
+                g["id"].as_str().unwrap()
+            ))
+            .json(&json!({"action":"next","round_id":g["round_id"]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    assert_eq!(
+        payload(
+            alice
+                .get(format!("{base}/api/games/history"))
+                .send()
+                .await
+                .unwrap()
+        )
+        .await,
+        history,
+        "retry does not duplicate the archived result"
+    );
     assert_eq!(
         payload(
             alice
@@ -522,6 +610,29 @@ async fn persistent_multiplayer_flow_with_concurrent_buzzers() {
             .unwrap()
             .status(),
         404
+    );
+    assert_eq!(
+        payload(
+            bob.get(format!("{base}/api/games/history"))
+                .send()
+                .await
+                .unwrap()
+        )
+        .await,
+        json!([]),
+        "aborting does not archive a result"
+    );
+    assert_eq!(
+        payload(
+            alice
+                .get(format!("{base}/api/games/history"))
+                .send()
+                .await
+                .unwrap()
+        )
+        .await,
+        history,
+        "another account cannot change the archived result"
     );
     alice
         .post(format!("{base}/api/logout"))

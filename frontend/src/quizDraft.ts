@@ -1,6 +1,6 @@
 import type { Quiz, Question } from './types'
 
-export const blankQuestion = (): Question => ({ question: '', answer: '', link: null })
+export const blankQuestion = (): Question => ({ question: '', answer: '', link: null, hint_link: null })
 
 // Only known, representable fields are accepted here. Unsupported JSON stays
 // untouched in the source editor instead of silently losing information.
@@ -21,10 +21,13 @@ export function readQuizDraft(source: string): Quiz | null {
       const questions = (value.questions ?? []) as unknown[]
       const category: Quiz['categories'][number] = { title: String(value.title ?? ''), questions: [] }
       for (const question of questions) {
-        if (!object(question) || !keys(question, ['question', 'answer', 'link'])
+        if (!object(question) || !keys(question, ['question', 'answer', 'link', 'hint_link'])
           || !text(question.question) || !text(question.answer)
-          || !(question.link === null || text(question.link))) return null
-        category.questions.push({ question: String(question.question ?? ''), answer: String(question.answer ?? ''), link: question.link as string | null | undefined ?? null })
+          || !(question.link === null || text(question.link))
+          || !(question.hint_link === null || text(question.hint_link))) return null
+        category.questions.push({ question: String(question.question ?? ''), answer: String(question.answer ?? ''),
+          link: question.link as string | null | undefined ?? null,
+          hint_link: question.hint_link as string | null | undefined ?? null })
       }
       result.categories.push(category)
     }

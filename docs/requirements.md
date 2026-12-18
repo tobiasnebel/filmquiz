@@ -1,8 +1,8 @@
 # Anforderungen an die Filmquiz-Webanwendung
 
-Stand: 15.12.2026 · Status: Formular-Editor und ergänzende Moderationsfunktionen umgesetzt.
+Stand: 15.12.2026 · Status: Spielhistorie und optionale Hinweislinks umgesetzt.
 
-Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden und der anschließenden Anpassungen. Abschnitt 9 beschreibt die Entscheidungen nach dem ersten Praxistest und den zusätzlich gewünschten Formular-Editor. Es bestehen dazu keine offenen fachlichen Rückfragen.
+Dieses Dokument ordnet die genannten Anforderungen einschließlich der Antworten aus beiden Fragerunden und der anschließenden Anpassungen. Abschnitt 9 beschreibt die umgesetzten Entscheidungen nach dem ersten Praxistest und den Formular-Editor. Abschnitt 10 enthält die umgesetzte Änderungsrunde zu Spielhistorie und Hinweislinks, die Zurückstellung der Benutzerrollen und die Vorgaben zum Umgang mit lokalen Entwicklungsdaten. Dazu bestehen keine offenen fachlichen Rückfragen.
 
 ## 1. Ziel und Begriffe
 
@@ -28,7 +28,7 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Quizinstanzen enthalten eine unabhängige Kopie des Quizinhalts und haben keine Referenz auf die Quizvorlage. Das Löschen einer Vorlage lässt bestehende Instanzen unverändert bestehen.
 - Pro Kombination aus Kategorie und Schwierigkeitsstufe gibt es genau eine Frage; die Tafel besteht entsprechend aus einer bis dreißig Kacheln.
 - Unvollständige und fehlerhafte Quizvorlagen dürfen als Entwurf gespeichert werden.
-- Ein einfacher Formular-Editor bietet Felder für Quiztitel, Kategorien, Schwierigkeitsstufen, Fragetext, Antworttext und optionalen Nachweislink und erzeugt daraus den JSON-Payload.
+- Ein einfacher Formular-Editor bietet Felder für Quiztitel, Kategorien, Schwierigkeitsstufen, Fragetext, Antworttext sowie optionale Nachweis- und Hinweislinks und erzeugt daraus den JSON-Payload.
 - Der JSON-Texteditor bleibt als zweite Ansicht erhalten. Beide Ansichten bearbeiten denselben Entwurf.
 - Kategorien und Stufen werden im Formular innerhalb der gültigen Grenzen ergänzt; das Entfernen gefüllter Kategorien oder Stufen erfordert eine Bestätigung.
 - Fehlerhaftes oder im Formular nicht verlustfrei darstellbares JSON bleibt im Quelltext erhalten. Das Formular wird erst verfügbar, wenn die Struktur darstellbar ist. Überzählige Kategorien und Stufen können zur manuellen Korrektur im Formular angezeigt werden; sie werden nicht automatisch gelöscht.
@@ -39,7 +39,8 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 ### 2.2 Fragen und Nachweise
 
 - Fragen werden über die Kombination aus Kategorie und Schwierigkeitsstufe ausgewählt.
-- Jede Frage enthält einen Fragetext, einen Antworttext und optional einen Nachweislink, zum Beispiel zu YouTube.
+- Jede Frage enthält einen Fragetext, einen Antworttext, optional einen Nachweislink und optional einen Hinweislink, zum Beispiel zu YouTube.
+- Der Hinweislink wird unter der geöffneten Frage angezeigt, auch vor der Auflösung, und öffnet sein Ziel in einem neuen Tab beziehungsweise Fenster. Er ist unabhängig vom erst bei der Auflösung angezeigten Nachweislink.
 - Eine zusätzliche Musterlösung neben dem Antworttext ist nicht vorgesehen.
 - Weitere Medieninhalte wie Bilder, Audio und eingebettete Videos sind nicht vorgesehen. Externe Nachweislinks bleiben möglich.
 - Nach „korrekt“ sowie nach „Frage unbeantwortet“ beziehungsweise dem endgültigen Verwerfen werden der Antworttext und ein vorhandener Nachweislink angezeigt.
@@ -68,7 +69,7 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Fortsetzen und Öffnen des Abbruchdialogs gleichen die aktive Instanz mit dem Server ab. Wurde sie inzwischen beendet oder ersetzt, wird die Übersicht aktualisiert. Ein fehlgeschlagener Abbruch einer veralteten Instanz darf nicht automatisch ein anderes, noch nicht bestätigtes Spiel abbrechen.
 - Spielstand, Punktestände und Fragenfortschritt werden so gespeichert, dass das aktive Spiel nach dem Neuladen der Seite fortgesetzt werden kann.
 - Verschiedene Nutzer können parallel jeweils ihr eigenes aktives Spiel betreiben. Die Begrenzung auf ein aktives Spiel gilt pro Nutzer, nicht für das gesamte System.
-- Abgeschlossene Spiele sind später nicht mehr abrufbar; eine Spielhistorie ist nicht vorgesehen. Die unmittelbare Abschlusszusammenfassung bleibt Teil des Spielablaufs.
+- Abgeschlossene Ergebnisse werden in einer Spielhistorie beim zugehörigen Benutzeraccount gespeichert; jeder Nutzer kann ausschließlich die eigenen Ergebnisse abrufen. Vollständige Spielinstanzen werden nicht archiviert. Die unmittelbare Abschlusszusammenfassung bleibt Teil des Spielablaufs; siehe Abschnitt 10.1.
 - Eine Quizinstanz folgt nicht dem Lebenszyklus ihrer Vorlage. Auch nach dem Löschen der Vorlage kann ein bestehendes aktives Spiel fortgesetzt werden.
 - Beim Abbruch eines Spiels werden sämtliche zugehörigen Teamlinks entfernt. Die bisherigen Team-UUIDs besitzen danach keine gültige Zuordnung mehr und erlauben kein Buzzern.
 
@@ -109,7 +110,7 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 - Die Teams werden absteigend nach ihrem Punktestand aufgelistet.
 - Teams mit gleicher Punktzahl erhalten denselben Rang. Eine Stichfrage ist dafür nicht vorgesehen.
 - Gewünschte Darstellung: Punktzahl und ergänzende Balken.
-- Die Zusammenfassung wird beim Spielabschluss angezeigt. Ein späterer Abruf abgeschlossener Spiele ist nicht vorgesehen.
+- Die Zusammenfassung wird beim Spielabschluss angezeigt. Zusätzlich sind abgeschlossene Ergebnisse später als Spielhistorie abrufbar; Umfang und die Beschränkung auf eigene Ergebnisse stehen in Abschnitt 10.1.
 
 ## 3. Bedienung und Darstellung
 
@@ -142,9 +143,9 @@ Die Webanwendung ermöglicht ein moderiertes Filmquiz mit einer an Jeopardy ange
 
 - Der Login erfolgt mit Benutzername und Passwort.
 - Für den Einstieg ist ein einfacher Adminaccount mit vollständigen Berechtigungen vorgesehen.
-- Die Spielverwaltung unterstützt mehrere Nutzeraccounts mit jeweils einem eigenen aktiven Spiel. Zunächst ist ausschließlich die Adminrolle vorgesehen; eine zusätzliche Benutzerrolle ist nicht erforderlich.
+- Die Spielverwaltung unterstützt mehrere Nutzeraccounts mit jeweils einem eigenen aktiven Spiel. Es gibt vorerst keine Unterscheidung nach Rollen. Die zunächst gewünschten Rollen „Admin“ und „Quizzer“ sind zurückgestellt; siehe Abschnitt 10.3.
 - Der Adminaccount wird in einer minimalen Variante in der Datenbank gespeichert.
-- Eine Benutzerverwaltung in der Oberfläche ist nicht vorgesehen.
+- Accounts werden weiterhin vollständig direkt in der Datenbank gepflegt. Eine Benutzerverwaltung in der Oberfläche ist nicht vorgesehen.
 - Ein Loginbildschirm ist vorgesehen.
 - Der Admin darf Quizvorlagen verwalten und Quizinstanzen starten und moderieren.
 - Teammitglieder benötigen für die Buzzerseite keinen eigenen Benutzeraccount.
@@ -316,3 +317,65 @@ Die folgenden Anpassungen sind abgestimmt und zusammen mit dem zusätzlich gewü
 ### 9.3 Freigabe und Prüfung
 
 Die Rückfragen der Änderungsrunde sind beantwortet und die Umsetzung einschließlich des Formular-Editors ist erfolgt. Rust-Tests prüfen die neuen Stufenzahlen, getrennte Ergebnisse, Antwortvorschau, öffentlichen Moderatorzugriff und die Migration bestehender Spiele. Sechs Browser-Prüfungen mit abgefangenen API-Aufrufen prüfen die neuen Oberflächen ohne Änderungen an gespeicherten Quizzen oder laufenden Spielen. Das gemeinsame Docker-Image wurde gebaut und lokal gestartet; Anwendung und Datenbank melden einen gesunden Zustand.
+
+## 10. Neue Änderungswünsche zur vorherigen Prüfung
+
+Status: Spielhistorie und optionale Hinweislinks sind umgesetzt. Die bisherigen Freigaben und Prüfberichte in den Abschnitten 8 und 9 beziehen sich auf den damaligen Funktionsumfang. Die frühere Entscheidung gegen eine Historie wird durch diese Änderungsrunde abgelöst. Die vorgeschlagenen Benutzerrollen werden vorerst nicht umgesetzt. Es bestehen keine offenen Rückfragen zu dieser Änderungsrunde.
+
+### 10.1 Spielhistorie
+
+Gewünscht:
+
+- Ergebnisse abgeschlossener Spiele werden dauerhaft gespeichert und in einer Spielhistorie abrufbar.
+- Ein Eintrag enthält das Datum des Spielabschlusses, den Quiznamen sowie die Teamnamen und deren endgültige Punktestände.
+- Die Teamnamen und Punktestände können gemeinsam in einer JSON-Spalte gespeichert werden. Separate Tabellen für historische Teams sind nicht erforderlich.
+- Es geht um abgeschlossene Ergebnisse, nicht um das Wiederaufnehmen abgeschlossener Spiele oder das Speichern vollständiger Fragen- und Antwortverläufe. Abgebrochene Spiele sind von diesem Wunsch nicht umfasst.
+
+Technische Ausgestaltung:
+
+- Eine eigene Ergebnistabelle enthält eine ID, den zugehörigen Nutzer, den Abschlusszeitpunkt, den Quiznamen als Kopie und die Teamliste als JSONB. Damit lassen sich Einträge nach Nutzer und Datum abfragen, ohne die Teamliste relational aufzuteilen.
+- Das Ergebnis wird innerhalb derselben Datenbanktransaktion gespeichert, die das aktive Spiel beendet und entfernt. Ein Abschluss darf weder einen verlorenen noch einen doppelten Historieneintrag erzeugen.
+- Der Eintrag bleibt unabhängig von der Quizvorlage und der entfernten aktiven Spielinstanz erhalten. Die bisherigen Buzzer- und Moderatorlinks werden bei Spielende weiterhin ungültig.
+- Bereits vor Einführung der Historie abgeschlossene Spiele können nicht rekonstruiert werden, da der bisherige Stand diese Spielinstanzen löscht.
+
+- Die Historie gehört zum jeweiligen Benutzeraccount. Jeder Nutzer darf ausschließlich die eigenen Spielergebnisse abrufen. Diese Einschränkung wird auch im Backend durchgesetzt; ein accountübergreifender Zugriff ist nicht vorgesehen.
+- Die Ansicht „Spielhistorie“ ist über das Menü erreichbar und zeigt die neuesten Ergebnisse zuerst. Je Spiel werden Quizname, Datum und Uhrzeit sowie die Teams mit Punktzahl, Rang und ergänzenden Balken angezeigt. Gleiche Punkte bedeuten gleichen Rang; negative Punktestände bleiben erhalten.
+- Die Schemaerweiterung erfolgt über das explizit registrierte SQL-Skript `v03-game-results.sql`. Der angemeldete Nutzer ruft seine Ergebnisse über `GET /api/games/history` ab; eine fremde Nutzer-ID ist dafür kein Eingabeparameter.
+
+Aufwandseinschätzung: überschaubare Erweiterung mit einer Migration, dem Speichern beim Spielabschluss, einem Lese-Endpunkt und einer Historienansicht. Die JSONB-Teamliste passt zum gewünschten Umfang.
+
+### 10.2 Optionale Hinweislinks
+
+Gewünscht:
+
+- Je Frage kann genau ein optionaler Hinweislink hinterlegt werden. Eine Liste mehrerer Hinweislinks ist nicht vorgesehen; bei Bedarf kann der Link auf eine externe Linkübersicht verweisen.
+- Vorhandene Hinweislinks werden unter der zugehörigen geöffneten Frage angezeigt und öffnen ihr Ziel in einem neuen Fenster beziehungsweise Tab.
+- Hinweislinks sind von den bisherigen Nachweislinks getrennt: Hinweise stehen schon während der Beantwortung zur Verfügung; die Anzeige eines Nachweises folgt weiterhin dem bisherigen Antwortablauf.
+- Formular-Editor, JSON-Quelltext, Validator und die Kopie der Vorlage in einer Spielinstanz berücksichtigen den optionalen Hinweislink. Das Fehlen eines Hinweislinks macht eine Vorlage nicht ungültig.
+- Das JSON-Feld heißt `hint_link`; es darf fehlen, `null` oder leer sein. Für gesetzte Links werden wie bei Nachweisen HTTP- und HTTPS-Adressen akzeptiert. Das bestehende Feld `link` bleibt der Nachweislink.
+
+Aufwandseinschätzung: kleine Erweiterung ohne zusätzliche Datenbanktabellen für Hinweise.
+
+### 10.3 Benutzerrollen und Accountpflege
+
+- Die Rollen „Admin“ und „Quizzer“ sind vorerst zurückgestellt. Es werden weder ein Rollenfeld noch eine Unterscheidung der Berechtigungen nach Rollen ergänzt.
+- Die vorher vorgeschlagene Rechteverteilung gehört nicht zum aktuellen Umsetzungsumfang.
+- Accountpflege erfolgt weiterhin vollständig direkt in der Datenbank. Eine Oberfläche für Accountanlage, Passwortpflege oder Rollenzuweisung wird nicht ergänzt.
+- Die Zuordnung aktiver Spiele und historischer Ergebnisse zum jeweiligen Nutzer bleibt maßgeblich. Jeder Nutzer greift nur auf die eigenen Spiele und Ergebnisse zu.
+- Die öffentlichen Buzzer- und Moderatorzugänge bleiben wie bisher über ihre spielbezogenen UUIDs erreichbar.
+
+### 10.4 Umgang mit lokalen Entwicklungsdaten
+
+- Bis auf Weiteres dürfen Daten der lokalen Docker-Entwicklungsumgebung bei der Umsetzung verloren gehen. Dies umfasst ausdrücklich manuell eingepflegte Quizvorlagen und aktive Spiele.
+- Es sind keine zusätzlichen Datenübernahmen, Bestandsdatenmigrationen oder Kompatibilitätsschichten erforderlich, nur um diese lokalen Daten zu erhalten. Falls für eine Änderung sinnvoll, darf die lokale Entwicklungsdatenbank neu aufgebaut werden.
+- Diese Freigabe erfordert kein vorsorgliches Löschen; ein Zurücksetzen ist eine mögliche Umsetzungshilfe bei Bedarf.
+- Die Freigabe gilt ausschließlich für die lokale Docker-Entwicklungsumgebung. Um Backups im Produktivsystem kümmert sich der Nutzer selbst; daraus folgt keine Freigabe zum Löschen produktiver Daten.
+- Die bisherigen Erhaltungszusagen für lokale Bestandsdaten, insbesondere in Abschnitt 9.2, sind für künftige Entwicklungsänderungen damit aufgehoben. Die fachliche Unabhängigkeit neu gestarteter Spiele von späteren Vorlagenänderungen bleibt bestehen.
+- Das vereinbarte Verfahren für Schemaänderungen mit explizit eingebundenen SQL-Skripten bleibt bestehen; zusätzliche Logik zur Rettung lokaler Altdaten ist nicht erforderlich.
+
+### 10.5 Umsetzung und Prüfung
+
+- Rust-Tests prüfen den optionalen Hinweislink, seine Validierung und die Sichtbarkeit vor der Auflösung bei weiterhin verdeckter Antwort.
+- PostgreSQL-Integrationstests prüfen die Speicherung beim Abschluss, den Erhalt nach Vorlagenlöschung, die Beschränkung auf den eigenen Account, wiederholte Abschlussanfragen ohne doppelte Ergebnisse sowie den Abbruch ohne Historieneintrag.
+- Browser-Prüfungen mit abgefangenen API-Aufrufen prüfen die Historienansicht einschließlich gleicher Ränge, negativer Punkte, doppelter Teamnamen, leerer Historie, Fehlerbehandlung und Accountwechsel. Weitere Prüfungen decken den Formular-/JSON-Abgleich der Hinweise und das Öffnen im separaten Fenster ohne Aufdecken der Antwort ab.
+- Sieben Rust-Tests, zwei PostgreSQL-Integrationstests und siebzehn Browser-Prüfungen sind erfolgreich. Clippy und der gemeinsame Docker-Build sind ebenfalls erfolgreich.

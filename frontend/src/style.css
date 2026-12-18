@@ -208,6 +208,24 @@ input { color: var(--text); background: var(--input); border: 1px solid var(--bo
 .cheatsheet-question .proof-link { margin-top: 12px; font-size: 11px; }
 .cheatsheet-missing { padding-top: 60px; color: var(--muted); font-size: 18px; }
 @media (max-width: 650px) { .cheatsheet-categories { grid-template-columns: 1fr; }.cheatsheet-page { padding: 55px 20px; } }
+.history-page { max-width: 1080px; margin: auto; padding: 38px 42px; }
+.history-page h1 { font-size: 28px; font-weight: 550; letter-spacing: -.5px; }
+.history-list { display: grid; gap: 22px; margin-top: 30px; }
+.history-card { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 26px; }
+.history-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.history-card h2 { font-size: 18px; font-weight: 550; overflow-wrap: anywhere; }
+.history-card time { color: var(--muted); font-size: 11px; }
+.history-card .results-list { margin: 28px 0 0; list-style: none; padding: 0; }
+.history-card .result-bar { background: var(--accent); }
+.history-card .result-team { min-width: 0; }
+.history-card .result-team strong { overflow-wrap: anywhere; }
+.history-card .result-team > div:first-child { gap: 16px; }
+.history-card .result-team > div:first-child > span { flex-shrink: 0; }
+.history-empty { padding: 70px 0; text-align: center; color: var(--muted); font-size: 13px; }
+.history-empty svg { margin-bottom: 20px; color: var(--accent); }
+.question-hint { margin: -12px 0 24px; }
+.question-hint .proof-link { margin-top: 0; }
+@media (max-width: 600px) { .history-page { padding: 28px 18px; }.history-card { padding: 20px; }.history-page .section-heading { align-items: flex-start; gap: 14px; }.mobile-navigation { flex-wrap: wrap; } }
 .result-track > .result-bar { position: absolute; top: 0; }
 .result-track > .result-zero { position: absolute; top: 0; width: 1px; background: var(--muted); z-index: 1; }
 @media (max-width: 600px) {

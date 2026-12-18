@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Clapperboard, Moon, Sun, LogOut, Plus, Play, PencilLine, Trash2, ArrowLeft, ArrowRight, Check, X, QrCode, RotateCcw, Trophy, LoaderCircle, Copy, Maximize, Film, Library, ExternalLink, Circle, TriangleAlert, CircleSlash, Eye, BookOpen, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { Clapperboard, Moon, Sun, LogOut, Plus, Play, PencilLine, Trash2, ArrowLeft, ArrowRight, Check, X, QrCode, RotateCcw, Trophy, LoaderCircle, Copy, Maximize, Film, Library, History, ExternalLink, Circle, TriangleAlert, CircleSlash, Eye, BookOpen, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import QRCode from 'qrcode'
 import Modal from './components/Modal.vue'
 import CheatsheetPage from './components/CheatsheetPage.vue'
 import QuizEditor from './components/QuizEditor.vue'
+import GameHistory from './components/GameHistory.vue'
 import { api, ApiError } from './api'
+import { rankTeams } from './ranking'
 import { t } from './i18n'
-import type { BuzzerState, Cell, Game, Quiz, Team, TeamInput, Template } from './types'
+import type { BuzzerState, Cell, Game, GameResult, Quiz, Team, TeamInput, Template } from './types'
 
 const loading = ref(true)
 const busy = ref(false)
@@ -17,7 +19,8 @@ const username = ref('')
 const credentials = ref({ username: '', password: '' })
 const templates = ref<Template[]>([])
 const game = ref<Game | null>(null)
-const view = ref<'library' | 'game'>('library')
+const view = ref<'library' | 'game' | 'history'>('library')
+const history = ref<GameResult[] | null>(null)
 const theme = ref(document.documentElement.dataset.theme ?? 'dark')
 const editing = ref(false)
 const editId = ref<string | null>(null)
@@ -54,21 +57,14 @@ const activeQuestion = computed(() => {
 })
 const winner = computed(() => game.value?.teams.find(team => team.id === game.value?.winner))
 const doneCount = computed(() => game.value?.done.flat().filter(Boolean).length ?? 0)
-const ranked = computed(() => {
-  const sorted = [...(game.value?.teams ?? [])].sort((a, b) => b.score - a.score)
-  const minimum = Math.min(0, ...sorted.map(team => team.score))
-  const maximum = Math.max(0, ...sorted.map(team => team.score))
-  const range = Math.max(1, maximum - minimum)
-  const zero = -minimum / range * 100
-  return sorted.map((team, index) => ({ ...team, rank: sorted.findIndex(other => other.score === team.score) + 1,
-    width: Math.abs(team.score) / range * 100,
-    left: team.score >= 0 ? zero : (team.score - minimum) / range * 100, zero, index }))
-})
+const ranked = computed(() => rankTeams(game.value?.teams ?? []))
 
 function showError(cause: unknown) {
   const code = cause instanceof ApiError ? cause.code : 'server_error'
   error.value = t(`error_${code}`)
-  if (cause instanceof ApiError && cause.status === 401) username.value = ''
+  if (cause instanceof ApiError && cause.status === 401) {
+    username.value = ''; game.value = null; history.value = null; view.value = 'library'
+  }
 }
 function flash(message: string) {
   notice.value = message
@@ -91,6 +87,12 @@ function toggleMenu() {
   localStorage.setItem('filmquiz-menu-collapsed', String(menuCollapsed.value))
 }
 async function loadLibrary() { templates.value = await api<Template[]>('/templates') }
+async function showHistory() {
+  await perform(async () => {
+    view.value = 'history'; history.value = null
+    history.value = await api<GameResult[]>('/games/history')
+  })
+}
 async function loadSession() {
   loading.value = true; error.value = ''
   try {
@@ -104,15 +106,15 @@ async function loadSession() {
 async function login() {
   await perform(async () => {
     const user = await api<{ username: string }>('/login', 'POST', credentials.value)
-    username.value = user.username; credentials.value.password = ''; await loadLibrary()
+    username.value = user.username; history.value = null; view.value = 'library'; credentials.value.password = ''; await loadLibrary()
     game.value = await api<Game | null>('/games/active')
   })
 }
 async function logout() {
-  await perform(async () => { await api('/logout', 'POST'); username.value = ''; game.value = null; view.value = 'library' })
+  await perform(async () => { await api('/logout', 'POST'); username.value = ''; game.value = null; history.value = null; view.value = 'library' })
 }
 function newSource() {
-  return JSON.stringify({ title: '', categories: [{ title: '', questions: Array.from({ length: 4 }, () => ({ question: '', answer: '', link: null })) }] }, null, 2)
+  return JSON.stringify({ title: '', categories: [{ title: '', questions: Array.from({ length: 4 }, () => ({ question: '', answer: '', link: null, hint_link: null })) }] }, null, 2)
 }
 function editQuiz(template?: Template) {
   editId.value = template?.id ?? null; source.value = template?.source ?? newSource()
@@ -332,7 +334,7 @@ onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
     <aside class="sidebar">
       <a class="brand" href="/" @click.prevent="view = 'library'"><span class="brand-mark"><Clapperboard :size="23" /></span>{{ t('app') }}<span class="brand-dot">.</span></a>
       <div class="sidebar-group-label">{{ t('moderator') }}</div>
-      <nav><button :class="['nav-item', { selected: view === 'library' }]" @click="view = 'library'"><Library :size="19" />{{ t('library') }}<span class="nav-count">{{ templates.length }}</span></button><button :class="['nav-item', { selected: view === 'game' }]" :disabled="!game || busy" @click="resumeGame"><Play :size="18" />{{ t('game') }}<span v-if="game && !game.finished" class="live-dot"></span></button></nav>
+      <nav><button :class="['nav-item', { selected: view === 'library' }]" @click="view = 'library'"><Library :size="19" />{{ t('library') }}<span class="nav-count">{{ templates.length }}</span></button><button :class="['nav-item', { selected: view === 'game' }]" :disabled="!game || busy" @click="resumeGame"><Play :size="18" />{{ t('game') }}<span v-if="game && !game.finished" class="live-dot"></span></button><button :class="['nav-item', { selected: view === 'history' }]" :disabled="busy" @click="showHistory"><History :size="18" />{{ t('history') }}</button></nav>
       <div class="sidebar-bottom"><div class="sidebar-note"><Film :size="22" /><p>{{ t('heroBadge') }}</p><span>{{ t('footer') }}</span></div><button class="theme-button" @click="toggleTheme"><Sun v-if="theme === 'dark'" :size="18" /><Moon v-else :size="18" />{{ t(theme === 'dark' ? 'themeLight' : 'themeDark') }}</button><div class="profile"><span class="avatar">{{ username.slice(0, 1).toUpperCase() }}</span><span><strong>{{ username }}</strong><small>{{ t('moderator') }}</small></span><button class="icon-button" :aria-label="t('logout')" :disabled="busy" @click="logout"><LogOut :size="17" /></button></div></div>
     </aside>
 
@@ -342,7 +344,7 @@ onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
           <button class="icon-button menu-toggle" :aria-label="t(menuCollapsed ? 'showMenu' : 'hideMenu')" :aria-expanded="!menuCollapsed" @click="toggleMenu">
             <PanelLeftOpen v-if="menuCollapsed" :size="19" /><PanelLeftClose v-else :size="19" />
           </button>
-          <span class="breadcrumb">{{ t('app') }}</span><span class="breadcrumb-slash">/</span><strong>{{ t(view === 'library' ? 'library' : 'game') }}</strong>
+          <span class="breadcrumb">{{ t('app') }}</span><span class="breadcrumb-slash">/</span><strong>{{ t(view) }}</strong>
         </div>
         <div class="topbar-actions">
           <span class="topbar-caption">{{ t('tagline') }}</span>
@@ -354,12 +356,14 @@ onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
       <nav class="mobile-navigation" :aria-label="t('moderator')">
         <button :class="{ selected: view === 'library' }" @click="view = 'library'"><Library :size="16" />{{ t('library') }}</button>
         <button :class="{ selected: view === 'game' }" :disabled="!game || busy" @click="resumeGame"><Play :size="15" />{{ t('game') }}</button>
+        <button :class="{ selected: view === 'history' }" :disabled="busy" @click="showHistory"><History :size="15" />{{ t('history') }}</button>
         <button :aria-label="t('logout')" :disabled="busy" @click="logout"><LogOut :size="16" /></button>
       </nav>
       <div v-if="error" class="error-banner global-error" role="alert">{{ error }}<button class="icon-button" :aria-label="t('close')" @click="error = ''"><X :size="16" /></button></div>
       <div v-if="notice" class="toast" role="status"><Check :size="17" />{{ notice }}</div>
 
-      <main v-if="view === 'library'" class="library-page">
+      <GameHistory v-if="view === 'history'" :entries="history" :busy="busy" @refresh="showHistory" />
+      <main v-else-if="view === 'library'" class="library-page">
         <section class="hero"><div class="hero-copy"><span class="eyebrow"><span class="small-line"></span>{{ t('heroEyebrow') }}</span><h1>{{ t('heroTitle') }}<br /><em>{{ t('heroTitleAccent') }}</em></h1><p>{{ t('heroText') }}</p><div class="hero-note"><span class="tiny-star">✦</span>{{ t('heroBadge') }}</div></div><div class="hero-art" aria-hidden="true"><div class="art-ring"></div><div class="ticket ticket-back"><span>FILMQUIZ</span><Film :size="58" /></div><div class="ticket ticket-front"><div class="ticket-top">FILMQUIZ<span>{{ t('ticketAccess') }}</span></div><Clapperboard :size="70" :stroke-width="1.3" /><div class="ticket-rule"></div><span class="ticket-title">{{ t('ticketTitle') }}</span><div class="ticket-bottom"><span>100 / 200 / 300 / 400</span><span>✦</span></div></div><span class="art-spark spark-one">✦</span><span class="art-spark spark-two">+</span></div></section>
 
         <section v-if="game && !game.finished" class="resume-banner"><span class="resume-icon"><Play :size="20" fill="currentColor" /></span><div><h3>{{ t('resumeTitle') }}</h3><p>{{ game.quiz.title }} · {{ t('progress', { done: doneCount, total: game.done.flat().length }) }}</p></div><button class="button secondary" :disabled="busy" @click="resumeGame">{{ t('resume') }}<ArrowRight :size="17" /></button></section>
@@ -420,6 +424,7 @@ onUnmounted(() => { epoch++; clearTimeout(noticeTimer) })
         <div class="question-topline"><span class="eyebrow">{{ game.quiz.categories[game.active.category].title }}</span><span class="question-value">{{ points[game.active.level] }} {{ t('points') }}</span></div>
         <div class="question-copy">
           <span class="question-label">{{ t(game.phase === 'revealed' ? 'answer' : 'question') }}</span><h2>{{ activeQuestion?.question }}</h2>
+          <div v-if="activeQuestion?.hint_link" class="question-hint"><a :href="activeQuestion.hint_link" class="proof-link" target="_blank" rel="noopener noreferrer">{{ t('hint') }}<ExternalLink :size="16" /></a></div>
           <template v-if="game.phase === 'revealed'">
             <div class="answer-box">{{ activeQuestion?.answer }}</div>
             <a v-if="activeQuestion?.link" :href="activeQuestion.link" class="proof-link" target="_blank" rel="noopener noreferrer">{{ t('proof') }}<ExternalLink :size="16" /></a>

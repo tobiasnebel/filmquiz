@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     domain::Game,
-    entities::{game, template, user},
+    entities::{game, game_result, template, user},
     migrations::Migrator,
 };
 
@@ -164,6 +164,27 @@ where
     let mut state: Game = serde_json::from_value(row.state.clone())?;
     mutate(&mut state)?;
     if state.finished {
+        // The game ID makes each result unique. Archiving and removal share the
+        // row lock and transaction, so retries cannot duplicate or lose results.
+        game_result::ActiveModel {
+            id: Set(game_id),
+            user_id: Set(row.user_id),
+            finished_at: Set(chrono::Utc::now()),
+            quiz_title: Set(state.quiz.title.clone()),
+            teams: Set(serde_json::Value::Array(
+                state
+                    .teams
+                    .iter()
+                    .map(|team| {
+                        serde_json::json!({
+                            "name": team.name, "score": team.score
+                        })
+                    })
+                    .collect(),
+            )),
+        }
+        .insert(&tx)
+        .await?;
         game::Entity::delete_by_id(game_id).exec(&tx).await?;
     } else {
         let mut model: game::ActiveModel = row.into();
